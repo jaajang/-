@@ -616,18 +616,30 @@ G|9------------------------------|</div>
       <div class="info-card">
         <div class="info-head">
           <div class="info-title">🎙️ 대표님 연주 녹음</div>
-          <span class="pill pink">내 폰 보관함</span>
+          <span class="pill pink">3곡 수록</span>
         </div>
-        <div class="info-body">
-          아이폰에 저장된 연주 녹음(M4A·MP3·WAV)을 불러오면 이 방에 저장돼서 언제든 바로 다시 들을 수 있어요.
+        <div class="row">
+          <span class="k">🎸 내일 3</span>
+          <span class="v"><button class="link-btn" style="cursor:pointer;" onclick="playHostedAudio('audio/naeil3.mp3', '내일 3')">재생</button></span>
         </div>
-        <label class="upload-btn">
-          🎙️ 내 폰에서 연주 녹음 파일 불러오기
-          <input type="file" multiple style="display:none" onchange="saveAndPlayAudio(this, 'record')">
-        </label>
-        <div id="savedRecordList" style="margin-top:8px;"></div>
-        <div id="audioName" style="font-size:12px; color:#fbbf24; margin-top:6px;"></div>
-        <audio id="localPlayer" controls style="display:none;"></audio>
+        <div class="row">
+          <span class="k">🌙 The Moon Represents My Heart (2)</span>
+          <span class="v"><button class="link-btn" style="cursor:pointer;" onclick="playHostedAudio('audio/moon2.mp3', 'The Moon Represents My Heart (2)')">재생</button></span>
+        </div>
+        <div class="row">
+          <span class="k">🎶 떠나는님아 기타 연주</span>
+          <span class="v"><button class="link-btn" style="cursor:pointer;" onclick="playHostedAudio('audio/tteonaneunnima.m4a', '떠나는님아 기타 연주')">재생</button></span>
+        </div>
+        <div id="audioName" style="font-size:12px; color:#fbbf24; margin-top:10px;"></div>
+        <audio id="localPlayer" controls style="display:none; width:100%; margin-top:8px;"></audio>
+        <div style="border-top:1px solid #262936; margin-top:12px; padding-top:10px;">
+          <div class="info-body">폰에 있는 다른 녹음 파일도 아래 버튼으로 추가해서 들을 수 있어요.</div>
+          <label class="upload-btn">
+            🎙️ 내 폰에서 연주 녹음 더 불러오기
+            <input type="file" multiple style="display:none" onchange="saveAndPlayAudio(this, 'record')">
+          </label>
+          <div id="savedRecordList" style="margin-top:8px;"></div>
+        </div>
       </div>
     </div>
 
@@ -690,6 +702,15 @@ function selectMusicTab(id, msg) {
     gear: '오늘 기타 레슨 Day 24와 장비 세팅 메모예요.'
   };
   document.getElementById('musicSpeech').textContent = msg || defaults[id];
+}
+
+function playHostedAudio(src, title) {
+  const player = document.getElementById('localPlayer');
+  const nameEl = document.getElementById('audioName');
+  nameEl.textContent = '재생 중: ' + title;
+  player.src = src;
+  player.style.display = 'block';
+  player.play();
 }
 
 // IndexedDB에 내 폰 음원/연주 녹음 영구 저장
