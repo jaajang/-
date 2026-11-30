@@ -282,13 +282,25 @@
   .step {
     font-size: 11px;
     font-weight: 700;
-    padding: 4px 8px;
+    padding: 5px 9px;
     border-radius: 8px;
     background: #232736;
     border: 1px solid #32384c;
     color: #e5e7eb;
+    cursor: pointer;
+    user-select: none;
   }
   .step.first { border-color: var(--amber); color: var(--amber); }
+  .step.selected { background: #1e3a5f; border-color: var(--accent); color: #fff; }
+  .step.done { background: rgba(52, 211, 153, 0.18); border-color: var(--green); color: var(--green); }
+  .step-guide {
+    margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+    background: #11131a; border: 1px solid #2c3142; font-size: 12px; color: #d1d5db; line-height: 1.45;
+  }
+  .hull-editor {
+    margin-top: 8px; padding: 10px; border-radius: 10px;
+    background: #11131a; border: 1px solid #2c3142;
+  }
 
   .upload-btn {
     display: inline-block;
@@ -506,35 +518,27 @@
           <div class="info-title">🎨 노션 작업 공정관리</div>
           <span class="pill amber">15분 감시 중</span>
         </div>
-        <div class="info-body">전처리 최우선 8단계 순서를 15분마다 감시하고 있어요.</div>
-        <div class="steps">
-          <span class="step first">1. 전처리</span>
-          <span class="step">2. 1st</span>
-          <span class="step">3. T/up</span>
-          <span class="step">4. 2nd</span>
-          <span class="step">5. 3rd</span>
-          <span class="step">6. DFT</span>
-          <span class="step">7. 족철</span>
-          <span class="step">8. final</span>
+        <div class="info-body">단계를 누르면 현장 기준이 보이고, 아래 호선을 누르면 직접 체크·수정할 수 있어요.</div>
+        <div id="stageChips" class="steps">
+          <span class="step first" onclick="selectStage(0)">1. 전처리</span>
+          <span class="step" onclick="selectStage(1)">2. 1st</span>
+          <span class="step" onclick="selectStage(2)">3. T/up</span>
+          <span class="step" onclick="selectStage(3)">4. 2nd</span>
+          <span class="step" onclick="selectStage(4)">5. 3rd</span>
+          <span class="step" onclick="selectStage(5)">6. DFT</span>
+          <span class="step" onclick="selectStage(6)">7. 족철</span>
+          <span class="step" onclick="selectStage(7)">8. final</span>
         </div>
-        <div style="margin-top:10px;">
-          <div class="prog-item">
-            <div class="prog-top"><span>8001 · No.2 WBT(P) (4명)</span><span style="color:var(--green);font-weight:700;">100% ✅</span></div>
-            <div class="prog-bar"><div class="prog-fill" style="width:100%;"></div></div>
-          </div>
-          <div class="prog-item">
-            <div class="prog-top"><span>8001 · Cargo Hold #1 (6명)</span><span style="color:var(--accent);font-weight:700;">38% ✅</span></div>
-            <div class="prog-bar"><div class="prog-fill" style="width:38%;"></div></div>
-          </div>
-          <div class="prog-item">
-            <div class="prog-top"><span>8003 · Fore Peak (3명)</span><span style="color:var(--accent);font-weight:700;">13% ✅</span></div>
-            <div class="prog-bar"><div class="prog-fill" style="width:13%;"></div></div>
-          </div>
-          <div class="prog-item">
-            <div class="prog-top"><span>8002 · PE-21 (4명)</span><span style="color:var(--muted);font-weight:700;">0% ✅</span></div>
-            <div class="prog-bar"><div class="prog-fill" style="width:0%;"></div></div>
-          </div>
+        <div id="stageGuide" class="step-guide">위 단계를 누르면 핵심 검사 기준을 바로 보여드려요.</div>
+
+        <div id="hullList" style="margin-top:10px;"></div>
+
+        <div style="display:flex; gap:6px; margin-top:10px;">
+          <input id="newHullName" type="text" placeholder="호선·구역 (예: 8004 · WBT)" style="flex:1.6; min-width:0; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 9px; font-size:12px;">
+          <input id="newHullCrew" type="number" placeholder="인원" value="4" style="width:58px; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 6px; font-size:12px; text-align:center;">
+          <button onclick="addHull()" style="background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer;">+ 추가</button>
         </div>
+
         <div style="margin-top:12px;">
           <a class="link-btn" style="display:block; text-align:center; padding:10px; font-size:13px; background:#1e3a5f; border-color:#38bdf8; color:#fff;" href="https://www.notion.so/4182ef4a553f80418871ca58ba67ea7b" target="_blank" rel="noopener">📋 노션 '작업 공정관리' 바로 열기</a>
         </div>
@@ -1009,6 +1013,128 @@ function calcDew() {
   `;
 }
 calcDew();
+
+// 8단계 공정 관리 & 호선 편집기 (폰 저장)
+const STAGES = ['전처리', '1st', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
+const STAGE_GUIDES = [
+  '<b>1. 전처리</b> — Sa 2½ (이물 제거), 조도 30~75㎛, 염분 50mg/m² 이하, 엣지 2mm 라운딩',
+  '<b>2. 1st</b> — 기온 5~40℃ · RH 85% 이하 · 철판 이슬점 +3℃ 이상 확인 후 초벌 도장',
+  '<b>3. T/up (터치업)</b> — 용접부·엣지·손상부 보수 도장 (작업인원 집중 배치)',
+  '<b>4. 2nd</b> — 선행도장(블록·PE) 중도 코트 및 재도장 간격 확인',
+  '<b>5. 3rd</b> — 사양서 기준 3차 도장 (상도 전 면적·이물 체크)',
+  '<b>6. DFT</b> — 90/10 규칙 (측정 90% 이상 NDFT 이상, 10%는 0.9×NDFT 이상)',
+  '<b>7. 족철</b> — 최종검수 전후 족장·방폭 철거 (철거 시 도막 손상 주의)',
+  '<b>8. final</b> — 도장감리·QA·선주감독관 입회 최종 파이널 검사 및 맨홀 체결'
+];
+const DEFAULT_HULLS = [
+  { name: '8001 · No.2 WBT(P)', crew: 4, steps: [true,true,true,true,true,true,true,true] },
+  { name: '8001 · Cargo Hold #1', crew: 6, steps: [true,true,true,false,false,false,false,false] },
+  { name: '8003 · Fore Peak', crew: 3, steps: [true,false,false,false,false,false,false,false] },
+  { name: '8002 · PE-21', crew: 4, steps: [false,false,false,false,false,false,false,false] }
+];
+let openHullIdx = -1;
+let selectedStageIdx = -1;
+
+function loadHulls() {
+  try {
+    const raw = localStorage.getItem('pickle_hulls_v1');
+    return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_HULLS));
+  } catch { return JSON.parse(JSON.stringify(DEFAULT_HULLS)); }
+}
+function saveHulls(hulls) {
+  localStorage.setItem('pickle_hulls_v1', JSON.stringify(hulls));
+}
+function checkHullOrder(steps) {
+  let seenFalse = false;
+  for (let i = 0; i < steps.length; i++) {
+    if (!steps[i]) seenFalse = true;
+    else if (seenFalse) return false;
+  }
+  return true;
+}
+function selectStage(idx) {
+  selectedStageIdx = (selectedStageIdx === idx) ? -1 : idx;
+  const chips = document.querySelectorAll('#stageChips .step');
+  chips.forEach((el, i) => el.classList.toggle('selected', i === selectedStageIdx));
+  const guide = document.getElementById('stageGuide');
+  if (selectedStageIdx === -1) {
+    guide.innerHTML = '위 단계를 누르면 핵심 검사 기준을 바로 보여드려요.';
+  } else {
+    const hulls = loadHulls();
+    const matched = hulls.filter(h => h.steps[selectedStageIdx]).map(h => h.name);
+    guide.innerHTML = STAGE_GUIDES[selectedStageIdx] +
+      `<div style="margin-top:5px;color:#93c5fd;">완료 호선: ${matched.length ? matched.join(', ') : '없음'}</div>`;
+  }
+}
+function toggleHullEditor(idx) {
+  openHullIdx = (openHullIdx === idx) ? -1 : idx;
+  renderHulls();
+}
+function toggleHullStep(hIdx, sIdx) {
+  const hulls = loadHulls();
+  hulls[hIdx].steps[sIdx] = !hulls[hIdx].steps[sIdx];
+  saveHulls(hulls);
+  renderHulls();
+  if (selectedStageIdx !== -1) selectStage(selectedStageIdx);
+}
+function updateHullCrew(hIdx, val) {
+  const hulls = loadHulls();
+  hulls[hIdx].crew = Math.max(0, parseInt(val || '0', 10));
+  saveHulls(hulls);
+  renderHulls();
+}
+function addHull() {
+  const nameEl = document.getElementById('newHullName');
+  const crewEl = document.getElementById('newHullCrew');
+  const name = nameEl.value.trim();
+  if (!name) return;
+  const crew = Math.max(0, parseInt(crewEl.value || '4', 10));
+  const hulls = loadHulls();
+  hulls.push({ name, crew, steps: [false,false,false,false,false,false,false,false] });
+  saveHulls(hulls);
+  nameEl.value = '';
+  openHullIdx = hulls.length - 1;
+  renderHulls();
+}
+function deleteHull(hIdx) {
+  const hulls = loadHulls();
+  hulls.splice(hIdx, 1);
+  saveHulls(hulls);
+  openHullIdx = -1;
+  renderHulls();
+}
+function renderHulls() {
+  const hulls = loadHulls();
+  const el = document.getElementById('hullList');
+  if (!el) return;
+  el.innerHTML = hulls.map((h, i) => {
+    const done = h.steps.filter(Boolean).length;
+    const pct = Math.round((done / 8) * 100);
+    const ok = checkHullOrder(h.steps);
+    const statusText = ok ? `${pct}% ✅` : `${pct}% ⚠️ 순서오류`;
+    const statusColor = !ok ? 'var(--red)' : (pct === 100 ? 'var(--green)' : (pct > 0 ? 'var(--accent)' : 'var(--muted)'));
+    const editor = (openHullIdx === i) ? `
+      <div class="hull-editor">
+        <div class="steps" style="margin-top:0;">
+          ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''}" onclick="toggleHullStep(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px;">
+          <span>작업인원: <input type="number" value="${h.crew}" style="width:48px;background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:3px;text-align:center;" onchange="updateHullCrew(${i}, this.value)"> 명</span>
+          <button onclick="deleteHull(${i})" style="background:none;border:1px solid rgba(248,113,113,0.4);color:var(--red);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">삭제</button>
+        </div>
+      </div>` : '';
+    return `
+      <div class="prog-item">
+        <div class="prog-top" style="cursor:pointer;" onclick="toggleHullEditor(${i})">
+          <span>${h.name} (${h.crew}명) ▾</span>
+          <span style="color:${statusColor};font-weight:700;">${statusText}</span>
+        </div>
+        <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullEditor(${i})"><div class="prog-fill" style="width:${pct}%;${!ok ? 'background:var(--red);' : ''}"></div></div>
+        ${editor}
+      </div>`;
+  }).join('');
+}
+renderHulls();
 </script>
 </body>
 </html>
