@@ -1198,10 +1198,22 @@ function addHullPaint(hIdx) {
   const pr = document.getElementById(`pProd_${hIdx}`).value.trim();
   const tot = Math.max(0, parseFloat(document.getElementById(`pTotal_${hIdx}`).value || '0'));
   const usd = Math.max(0, parseFloat(document.getElementById(`pUsed_${hIdx}`).value || '0'));
-  if (!mk && !pr) return;
+  if (!mk && !pr && tot <= 0 && usd <= 0) return;
   const hulls = loadHulls();
   if (!hulls[hIdx].paints) hulls[hIdx].paints = [];
-  hulls[hIdx].paints.push({ kind: kind || '주제', maker: mk || '미지정', product: pr || '-', total: tot, used: Math.min(tot, usd) });
+  hulls[hIdx].paints.push({ kind: kind || '주제', maker: mk || '메이커 미지정', product: pr || (kind || '도료'), total: tot, used: Math.min(tot, usd) });
+  saveHulls(hulls);
+  renderHulls();
+}
+function addHullPaintStock(hIdx, pIdx) {
+  const hulls = loadHulls();
+  const p = hulls[hIdx] && hulls[hIdx].paints && hulls[hIdx].paints[pIdx];
+  if (!p) return;
+  const raw = prompt(`[${p.maker}] ${p.product}\n추가 입고할 수량(캔)을 입력하세요 (예: 60):`, '10');
+  if (raw === null) return;
+  const n = parseFloat(raw);
+  if (isNaN(n) || n === 0) return;
+  p.total = Math.max(0, Math.round((p.total + n) * 10) / 10);
   saveHulls(hulls);
   renderHulls();
 }
@@ -1281,7 +1293,8 @@ function renderHulls() {
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);">
             <span>소모 ${usedPct}% · 남음 ${remPct}%${isLow ? ' ⚠️ 부족' : ''}</span>
-            <div style="display:flex;gap:5px;">
+            <div style="display:flex;gap:4px;">
+              <button class="g-btn" style="padding:3px 7px;font-size:11px;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="addHullPaintStock(${i},${pi})">+입고</button>
               <button class="g-btn minus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
               <button class="g-btn plus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
               <button class="g-btn" style="padding:3px 7px;font-size:11px;" onclick="delHullPaint(${i},${pi})">✕</button>
@@ -1325,9 +1338,9 @@ function renderHulls() {
       </div>` : '';
     return `
       <div class="prog-item">
-        <div class="prog-top" style="cursor:pointer;" onclick="toggleHullEditor(${i})">
-          <span>${h.name} (${h.crew}명) ▾${paintBadge}</span>
-          <span style="color:${statusColor};font-weight:700;">${statusText}</span>
+        <div class="prog-top" style="cursor:pointer;align-items:flex-start;gap:8px;" onclick="toggleHullEditor(${i})">
+          <span style="min-width:0;flex:1;line-height:1.35;">${h.name} (${h.crew}명) ▾${paintBadge}</span>
+          <span style="color:${statusColor};font-weight:700;white-space:nowrap;flex-shrink:0;">${statusText}</span>
         </div>
         <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullEditor(${i})"><div class="prog-fill" style="width:${pct}%;${!ok ? 'background:var(--red);' : ''}"></div></div>
         ${editor}
