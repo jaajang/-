@@ -1864,13 +1864,26 @@ function renderHulls() {
         </div>`;
     }).join('') + `</div>` : '';
 
+    const ringColor = hasErr ? '#f87171' : (avgPct === 100 ? '#34d399' : '#fbbf24');
+    const r = 18, circ = 2 * Math.PI * r;
+    const dash = (avgPct / 100) * circ;
+    const donutSvg = `
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <svg width="46" height="46" viewBox="0 0 46 46" style="display:block;">
+          <circle cx="23" cy="23" r="${r}" fill="none" stroke="#262b3a" stroke-width="5"/>
+          <circle cx="23" cy="23" r="${r}" fill="none" stroke="${ringColor}" stroke-width="5" stroke-linecap="round"
+            stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 23 23)"/>
+          <text x="23" y="26.5" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">${avgPct}%</text>
+        </svg>
+        <span style="font-size:13px;font-weight:700;color:${grpColor};">${hasErr ? '⚠️' : '✅'}</span>
+      </div>`;
+
     return `
       <div class="prog-item" style="background:#161a24;border:${isGrpOpen ? '2px solid #facc15;box-shadow:0 0 12px rgba(250,204,21,0.22)' : '1px solid #262b3a'};border-radius:10px;padding:10px 8px;margin-top:8px;">
-        <div class="prog-top" style="cursor:pointer;align-items:center;gap:8px;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')">
-          <span style="font-size:15px;font-weight:800;color:#fff;">🚢 ${hullNo} <span style="font-size:12px;font-weight:600;color:var(--muted);">(${items.length}개 구역)</span> ${isGrpOpen ? '▲' : '▼'}</span>
-          <span style="color:${grpColor};font-weight:700;white-space:nowrap;">${grpIcon}</span>
+        <div class="prog-top" style="cursor:pointer;align-items:center;gap:8px;margin-bottom:0;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')">
+          <span style="font-size:15.5px;font-weight:800;color:#fff;">🚢 ${hullNo} <span style="font-size:12px;font-weight:600;color:var(--muted);">(${items.length}개 구역)</span> ${isGrpOpen ? '▲' : '▼'}</span>
+          ${donutSvg}
         </div>
-        <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')"><div class="prog-fill" style="width:${avgPct}%;${hasErr ? 'background:var(--red);' : ''}"></div></div>
         ${zonesHtml}
       </div>`;
   }).join('');
