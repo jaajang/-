@@ -1385,7 +1385,37 @@ function saveHullDayNote(hIdx, mode, dKey, val) {
 }
 function toggleHullStep(hIdx, sIdx) {
   const hulls = loadHulls();
-  hulls[hIdx].steps[sIdx] = !hulls[hIdx].steps[sIdx];
+  const nextVal = !hulls[hIdx].steps[sIdx];
+  hulls[hIdx].steps[sIdx] = nextVal;
+  const dKey = hullDateKey(hullCalDay || new Date().getDate());
+  const stageTag = (sIdx === 1) ? '1st sp' : STAGES[sIdx];
+  if (sIdx === 0) {
+    // 전처리 완료/해제 시 전처리 달력 + 도장 달력(1st sp) 연동
+    const prepLog = ensureCalLog(hulls[hIdx], 'prep', dKey);
+    const paintLog = ensureCalLog(hulls[hIdx], 'paint', dKey);
+    if (nextVal) {
+      if (!prepLog.stages.includes('전처리')) prepLog.stages.push('전처리');
+      if (!paintLog.stages.includes('1st sp')) paintLog.stages.push('1st sp');
+      hulls[hIdx].steps[1] = true;
+    } else {
+      Object.values((hulls[hIdx].calLogs && hulls[hIdx].calLogs.prep) || {}).forEach(r => {
+        if (r && Array.isArray(r.stages)) r.stages = r.stages.filter(t => t !== '전처리');
+      });
+      Object.values((hulls[hIdx].calLogs && hulls[hIdx].calLogs.paint) || {}).forEach(r => {
+        if (r && Array.isArray(r.stages)) r.stages = r.stages.filter(t => t !== '1st sp');
+      });
+      hulls[hIdx].steps[1] = false;
+    }
+  } else {
+    if (nextVal) {
+      const pLog = ensureCalLog(hulls[hIdx], 'paint', dKey);
+      if (!pLog.stages.includes(stageTag)) pLog.stages.push(stageTag);
+    } else {
+      Object.values((hulls[hIdx].calLogs && hulls[hIdx].calLogs.paint) || {}).forEach(r => {
+        if (r && Array.isArray(r.stages)) r.stages = r.stages.filter(t => t !== stageTag);
+      });
+    }
+  }
   saveHulls(hulls);
   renderHulls();
   if (selectedStageIdx !== -1) {
