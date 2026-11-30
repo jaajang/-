@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1117">
-<title>대표님 비서실 · 짜장</title>
+<title>대표님 비서실 · 음악실</title>
 <style>
   :root {
     --bg: #0f1117;
@@ -19,6 +19,7 @@
     --accent: #38bdf8;
     --green: #34d399;
     --amber: #fbbf24;
+    --red: #f87171;
   }
   * {
     box-sizing: border-box;
@@ -35,7 +36,7 @@
   .wrap {
     max-width: 520px;
     margin: 0 auto;
-    padding: 16px 14px 36px;
+    padding: 16px 14px 40px;
   }
   .header {
     display: flex;
@@ -79,13 +80,42 @@
     50% { opacity: 0.45; transform: scale(0.85); }
   }
 
+  /* 공간 전환 (비서실 / 음악실) */
+  .room-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .room-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 14px;
+    padding: 11px 10px;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .room-btn.active {
+    background: #232838;
+    border-color: var(--pink);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(244, 114, 182, 0.2);
+  }
+
+  .room-section { display: none; }
+  .room-section.active { display: block; }
+
   /* 아이소메트릭 방 카드 */
   .room-card {
     background: radial-gradient(circle at 50% 25%, #22273a 0%, #141722 75%);
     border: 1px solid var(--border);
     border-radius: 22px;
     padding: 12px 10px 10px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     position: relative;
     overflow: hidden;
   }
@@ -102,10 +132,10 @@
   }
   .hotspot {
     cursor: pointer;
-    transition: transform 0.18s ease, filter 0.18s ease;
+    transition: filter 0.18s ease;
   }
   .hotspot:hover, .hotspot:active {
-    filter: brightness(1.15) drop-shadow(0 0 8px rgba(244, 114, 182, 0.45));
+    filter: brightness(1.18) drop-shadow(0 0 8px rgba(244, 114, 182, 0.45));
   }
   .float-char {
     animation: floatY 3.2s ease-in-out infinite;
@@ -124,7 +154,7 @@
     padding: 10px 12px;
     font-size: 13px;
     line-height: 1.45;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     display: flex;
     align-items: flex-start;
     gap: 8px;
@@ -163,18 +193,12 @@
     background: #232838;
     border-color: var(--pink);
     color: #fff;
-    box-shadow: 0 0 14px rgba(244, 114, 182, 0.18);
   }
 
   /* 상세 카드 */
-  .panel {
-    display: none;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .panel.active {
-    display: flex;
-  }
+  .panel { display: none; flex-direction: column; gap: 10px; }
+  .panel.active { display: flex; }
+
   .info-card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -199,14 +223,10 @@
     background: rgba(56, 189, 248, 0.15);
     color: var(--accent);
   }
-  .pill.green {
-    background: rgba(52, 211, 153, 0.15);
-    color: var(--green);
-  }
-  .pill.amber {
-    background: rgba(251, 191, 36, 0.15);
-    color: var(--amber);
-  }
+  .pill.green { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .pill.amber { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .pill.pink { background: rgba(244, 114, 182, 0.15); color: var(--pink); }
+
   .info-body {
     font-size: 13px;
     line-height: 1.55;
@@ -215,13 +235,42 @@
   .row {
     display: flex;
     justify-content: space-between;
-    padding: 7px 0;
+    align-items: center;
+    padding: 8px 0;
     border-bottom: 1px solid rgba(255,255,255,0.06);
     font-size: 13px;
+    gap: 10px;
   }
   .row:last-child { border-bottom: none; }
-  .row .k { color: var(--muted); }
+  .row .k { color: var(--muted); flex-shrink: 0; }
   .row .v { font-weight: 700; color: #f9fafb; text-align: right; }
+
+  .link-btn {
+    display: inline-block;
+    background: #262b3b;
+    border: 1px solid #384057;
+    color: #93c5fd;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 9px;
+  }
+  .link-btn:active { opacity: 0.75; }
+
+  .tab-box {
+    background: #11131a;
+    border: 1px solid #262a38;
+    border-radius: 10px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #e5e7eb;
+    overflow-x: auto;
+    margin-top: 8px;
+    white-space: pre;
+  }
 
   .steps {
     display: flex;
@@ -238,9 +287,24 @@
     border: 1px solid #32384c;
     color: #e5e7eb;
   }
-  .step.first {
-    border-color: var(--amber);
-    color: var(--amber);
+  .step.first { border-color: var(--amber); color: var(--amber); }
+
+  .upload-btn {
+    display: inline-block;
+    background: rgba(244, 114, 182, 0.16);
+    border: 1px solid rgba(244, 114, 182, 0.45);
+    color: var(--pink);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  audio {
+    width: 100%;
+    margin-top: 10px;
+    height: 38px;
   }
 
   .footer {
@@ -264,192 +328,337 @@
     </div>
   </div>
 
-  <!-- 아이소메트릭 방 SVG -->
-  <div class="room-card">
-    <svg class="iso-room" viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg">
-      <!-- 바닥 다이아몬드 -->
-      <polygon points="200,225 45,148 200,72 355,148" fill="#1d2230" stroke="#31384d" stroke-width="2"/>
-      <!-- 바닥 타일 라인 -->
-      <line x1="122" y1="110" x2="277" y2="186" stroke="#262c3d" stroke-width="1"/>
-      <line x1="278" y1="110" x2="123" y2="186" stroke="#262c3d" stroke-width="1"/>
-
-      <!-- 왼쪽 벽 -->
-      <polygon points="45,148 200,72 200,14 45,90" fill="#23293a" stroke="#31384d" stroke-width="2"/>
-      <!-- 오른쪽 벽 -->
-      <polygon points="200,72 355,148 355,90 200,14" fill="#1a1f2d" stroke="#31384d" stroke-width="2"/>
-
-      <!-- 창문 (부산 영도 바다 뷰) - 클릭 시 브리핑 탭 -->
-      <g class="hotspot" onclick="selectTab('briefing', '오늘 영도구 청학동 맑음(6°/19°)! 내일도 맑고 포근해요.')">
-        <polygon points="78,108 145,75 145,35 78,68" fill="#1e3a5f" stroke="#4b5563" stroke-width="2.5"/>
-        <!-- 바다와 하늘 -->
-        <polygon points="80,106 143,75 143,58 80,89" fill="#0ea5e9" opacity="0.45"/>
-        <circle cx="128" cy="52" r="5" fill="#fde047"/>
-        <line x1="111" y1="52" x2="111" y2="91" stroke="#4b5563" stroke-width="2"/>
-      </g>
-
-      <!-- 오른쪽 벽 노션 공정표 보드 - 클릭 시 공정표 탭 -->
-      <g class="hotspot" onclick="selectTab('notion', '노션 공정표 15분마다 감시 중! 전처리 우선 순서 이상 없어요.')">
-        <polygon points="232,68 312,107 312,67 232,28" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
-        <line x1="242" y1="45" x2="298" y2="72" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
-        <line x1="242" y1="54" x2="288" y2="76" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
-        <line x1="242" y1="62" x2="295" y2="88" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
-      </g>
-
-      <!-- 책상 (중앙) - 클릭 시 구직 탭 -->
-      <g class="hotspot" onclick="selectTab('job', '오늘 오후 2시 부산 3사 구직 점검 완료! 신규 공고 뜨면 바로 알릴게요.')">
-        <!-- 책상 상판 -->
-        <polygon points="195,165 135,135 205,100 265,130" fill="#374151" stroke="#4b5563" stroke-width="1.5"/>
-        <!-- 책상 앞면 -->
-        <polygon points="135,135 195,165 195,185 135,155" fill="#262b38" stroke="#374151" stroke-width="1"/>
-        <polygon points="195,165 265,130 265,150 195,185" fill="#1f2430" stroke="#374151" stroke-width="1"/>
-        <!-- 모니터 -->
-        <polygon points="182,126 226,104 226,80 182,102" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
-        <polygon points="185,123 223,104 223,84 185,103" fill="#0284c7" opacity="0.55"/>
-        <!-- 모니터 받침 -->
-        <line x1="204" y1="115" x2="204" y2="128" stroke="#94a3b8" stroke-width="3"/>
-      </g>
-
-      <!-- 일렉기타 스탠드 (오른쪽 구석) - 클릭 시 기타 탭 -->
-      <g class="hotspot" onclick="selectTab('guitar', '오늘 밤 8시 기타 레슨 Day 24 완료! 삼성폰 페달보드도 준비됐어요.')">
-        <!-- 기타 바디 -->
-        <ellipse cx="304" cy="146" rx="11" ry="15" transform="rotate(-18 304 146)" fill="#dc2626" stroke="#fca5a5" stroke-width="1.5"/>
-        <!-- 기타 넥 -->
-        <line x1="300" y1="133" x2="291" y2="104" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="290" cy="102" r="3" fill="#fbbf24"/>
-      </g>
-
-      <!-- 피클 비서 '짜장' (핑크 ㅈ 캐릭터!) -->
-      <g class="hotspot float-char" onclick="selectTab('briefing', '대표님! 필요한 거 있으시면 언제든 부르세요. 제가 다 챙겨둘게요.')">
-        <!-- 그림자 -->
-        <ellipse cx="165" cy="176" rx="14" ry="7" fill="#000" opacity="0.35"/>
-        <!-- 핑크 몸통 (둥근 사각+ㅈ 실루엣) -->
-        <rect x="148" y="138" width="34" height="34" rx="12" fill="#f472b6" stroke="#fbcfe8" stroke-width="2"/>
-        <!-- ㅈ 글자 라인 -->
-        <path d="M156,149 L174,149 M165,149 L157,163 M165,152 L173,163" stroke="#831843" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.28"/>
-        <!-- 눈 -->
-        <circle cx="159" cy="153" r="2.3" fill="#111827"/>
-        <circle cx="171" cy="153" r="2.3" fill="#111827"/>
-        <!-- 볼터치 -->
-        <circle cx="154" cy="158" r="2.5" fill="#fb7185" opacity="0.7"/>
-        <circle cx="176" cy="158" r="2.5" fill="#fb7185" opacity="0.7"/>
-        <!-- 미소 -->
-        <path d="M162,158 Q165,161 168,158" stroke="#111827" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      </g>
-    </svg>
-    <div class="room-hint">방 안의 창문 · 보드 · 책상 · 기타 · 짜장을 눌러보세요</div>
+  <!-- 공간 전환 버튼 -->
+  <div class="room-switch">
+    <div id="btn-office" class="room-btn active" onclick="switchRoom('office')">🏢 비서실</div>
+    <div id="btn-music" class="room-btn" onclick="switchRoom('music')">🎸 음악실</div>
   </div>
 
-  <!-- 짜장 말풍선 -->
-  <div class="speech">
-    <span class="speech-tag">짜장</span>
-    <span id="speechText">오늘 챙길 것들 한눈에 정리해 뒀어요!</span>
-  </div>
+  <!-- ==================== 1. 비서실 ==================== -->
+  <div id="room-office" class="room-section active">
+    <div class="room-card">
+      <svg class="iso-room" viewBox="0 0 400 245" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="200,222 45,145 200,70 355,145" fill="#1d2230" stroke="#31384d" stroke-width="2"/>
+        <line x1="122" y1="108" x2="277" y2="184" stroke="#262c3d" stroke-width="1"/>
+        <line x1="278" y1="108" x2="123" y2="184" stroke="#262c3d" stroke-width="1"/>
+        <polygon points="45,145 200,70 200,12 45,87" fill="#23293a" stroke="#31384d" stroke-width="2"/>
+        <polygon points="200,70 355,145 355,87 200,12" fill="#1a1f2d" stroke="#31384d" stroke-width="2"/>
 
-  <!-- 탭 -->
-  <div class="tabs">
-    <div id="tab-briefing" class="tab active" onclick="selectTab('briefing')">☀️ 브리핑</div>
-    <div id="tab-job" class="tab" onclick="selectTab('job')">🚢 구직</div>
-    <div id="tab-notion" class="tab" onclick="selectTab('notion')">🎨 공정표</div>
-    <div id="tab-guitar" class="tab" onclick="selectTab('guitar')">🎸 기타</div>
-  </div>
+        <g class="hotspot" onclick="selectOfficeTab('briefing', '오늘 영도구 청학동 맑음(6°/19°)! 내일도 맑고 포근해요.')">
+          <polygon points="78,105 145,72 145,32 78,65" fill="#1e3a5f" stroke="#4b5563" stroke-width="2.5"/>
+          <polygon points="80,103 143,72 143,55 80,86" fill="#0ea5e9" opacity="0.45"/>
+          <circle cx="128" cy="49" r="5" fill="#fde047"/>
+          <line x1="111" y1="49" x2="111" y2="88" stroke="#4b5563" stroke-width="2"/>
+        </g>
 
-  <!-- 1. 브리핑 패널 -->
-  <div id="panel-briefing" class="panel active">
-    <div class="info-card">
-      <div class="info-head">
-        <div class="info-title">☀️ 부산 영도구 청학동 날씨</div>
-        <span class="pill green">맑음 · 좋음</span>
-      </div>
-      <div class="row"><span class="k">오늘 기온</span><span class="v">최저 6° / 최고 19° (강수 0%)</span></div>
-      <div class="row"><span class="k">미세먼지</span><span class="v">미세 14 · 초미세 6 (좋음)</span></div>
-      <div class="row"><span class="k">내일 예보</span><span class="v">13° / 20° 맑음</span></div>
+        <g class="hotspot" onclick="selectOfficeTab('notion', '노션 공정표 15분마다 감시 중! 전처리 우선 순서 이상 없어요.')">
+          <polygon points="232,66 312,105 312,65 232,26" fill="#111827" stroke="#38bdf8" stroke-width="2"/>
+          <line x1="242" y1="43" x2="298" y2="70" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+          <line x1="242" y1="52" x2="288" y2="74" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="242" y1="60" x2="295" y2="86" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+
+        <g class="hotspot" onclick="selectOfficeTab('job', '오늘 오후 2시 부산 3사 구직 점검 완료! 신규 공고 뜨면 바로 알릴게요.')">
+          <polygon points="195,162 135,132 205,98 265,128" fill="#374151" stroke="#4b5563" stroke-width="1.5"/>
+          <polygon points="135,132 195,162 195,182 135,152" fill="#262b38" stroke="#374151" stroke-width="1"/>
+          <polygon points="195,162 265,128 265,148 195,182" fill="#1f2430" stroke="#374151" stroke-width="1"/>
+          <polygon points="182,124 226,102 226,78 182,100" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+          <polygon points="185,121 223,102 223,82 185,101" fill="#0284c7" opacity="0.55"/>
+          <line x1="204" y1="113" x2="204" y2="126" stroke="#94a3b8" stroke-width="3"/>
+        </g>
+
+        <!-- 일렉기타 누르면 음악실로 바로 이동! -->
+        <g class="hotspot" onclick="switchRoom('music')">
+          <ellipse cx="304" cy="144" rx="11" ry="15" transform="rotate(-18 304 144)" fill="#dc2626" stroke="#fca5a5" stroke-width="1.5"/>
+          <line x1="300" y1="131" x2="291" y2="102" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="290" cy="100" r="3" fill="#fbbf24"/>
+        </g>
+
+        <g class="hotspot float-char" onclick="selectOfficeTab('briefing', '대표님! 필요한 거 있으시면 언제든 부르세요.')">
+          <ellipse cx="165" cy="174" rx="14" ry="7" fill="#000" opacity="0.35"/>
+          <rect x="148" y="136" width="34" height="34" rx="12" fill="#f472b6" stroke="#fbcfe8" stroke-width="2"/>
+          <path d="M156,147 L174,147 M165,147 L157,161 M165,150 L173,161" stroke="#831843" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.28"/>
+          <circle cx="159" cy="151" r="2.3" fill="#111827"/>
+          <circle cx="171" cy="151" r="2.3" fill="#111827"/>
+          <circle cx="154" cy="156" r="2.5" fill="#fb7185" opacity="0.7"/>
+          <circle cx="176" cy="156" r="2.5" fill="#fb7185" opacity="0.7"/>
+          <path d="M162,156 Q165,159 168,156" stroke="#111827" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <div class="room-hint">창문·보드·책상·짜장을 눌러보세요 (기타 누르면 음악실 이동!)</div>
     </div>
 
-    <div class="info-card">
-      <div class="info-head">
-        <div class="info-title">⏰ 매일 자동 루틴</div>
-        <span class="pill">가동 중</span>
-      </div>
-      <div class="row"><span class="k">05:29 아침 브리핑</span><span class="v">날씨 · 뉴스 · 영단어</span></div>
-      <div class="row"><span class="k">14:00 구직 모니터링</span><span class="v">부산 3사 매일 점검</span></div>
-      <div class="row"><span class="k">20:00 기타 레슨</span><span class="v">Day 24 완료</span></div>
-      <div class="row"><span class="k">금 18:00 주말 추천</span><span class="v">부산 즐길거리</span></div>
-      <div class="row"><span class="k">12/18 전화영어</span><span class="v">재개 확인 예정</span></div>
+    <div class="speech">
+      <span class="speech-tag">짜장</span>
+      <span id="speechText">오늘 챙길 것들 한눈에 정리해 뒀어요!</span>
     </div>
-  </div>
 
-  <!-- 2. 구직 패널 -->
-  <div id="panel-job" class="panel">
-    <div class="info-card">
-      <div class="info-head">
-        <div class="info-title">🔍 신조선 도장·전처리 모니터링</div>
-        <span class="pill green">오늘 점검 완료</span>
-      </div>
-      <div class="info-body">
-        사람인 · 잡코리아 · 고용24 부산 권역을 매일 오후 2시에 확인 중이에요. 오늘(11/30)은 조건에 맞는 신규 공고가 없었어요.
-      </div>
-      <div class="row"><span class="k">희망 조건</span><span class="v">부산 · 도장/전처리 관리직</span></div>
-      <div class="row"><span class="k">입사 예정 알림</span><span class="v">2027-01-04 주은이엔지</span></div>
+    <div class="tabs">
+      <div id="otab-briefing" class="tab active" onclick="selectOfficeTab('briefing')">☀️ 브리핑</div>
+      <div id="otab-job" class="tab" onclick="selectOfficeTab('job')">🚢 구직</div>
+      <div id="otab-notion" class="tab" onclick="selectOfficeTab('notion')">🎨 공정표</div>
+      <div id="otab-routine" class="tab" onclick="selectOfficeTab('routine')">⏰ 루틴</div>
     </div>
-  </div>
 
-  <!-- 3. 노션 공정표 패널 -->
-  <div id="panel-notion" class="panel">
-    <div class="info-card">
-      <div class="info-head">
-        <div class="info-title">🎨 노션 작업 공정관리</div>
-        <span class="pill amber">15분 감시 중</span>
+    <div id="opanel-briefing" class="panel active">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">☀️ 부산 영도구 청학동 날씨</div>
+          <span class="pill green">맑음 · 좋음</span>
+        </div>
+        <div class="row"><span class="k">오늘 기온</span><span class="v">최저 6° / 최고 19° (강수 0%)</span></div>
+        <div class="row"><span class="k">미세먼지</span><span class="v">미세 14 · 초미세 6 (좋음)</span></div>
+        <div class="row"><span class="k">내일 예보</span><span class="v">13° / 20° 맑음</span></div>
       </div>
-      <div class="info-body">
-        전처리 최우선 8단계 순서를 15분마다 감시하고 있어요.
+    </div>
+
+    <div id="opanel-job" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🔍 신조선 도장·전처리 모니터링</div>
+          <span class="pill green">오늘 점검 완료</span>
+        </div>
+        <div class="info-body">사람인 · 잡코리아 · 고용24 부산 권역을 매일 오후 2시 확인 중이에요. 오늘(11/30)은 신규 부합 공고가 없었어요.</div>
+        <div class="row"><span class="k">희망 조건</span><span class="v">부산 · 도장/전처리 관리직</span></div>
+        <div class="row"><span class="k">입사 예정 알림</span><span class="v">2027-01-04 주은이엔지</span></div>
       </div>
-      <div class="steps">
-        <span class="step first">1. 전처리</span>
-        <span class="step">2. 1st</span>
-        <span class="step">3. T/up</span>
-        <span class="step">4. 2nd</span>
-        <span class="step">5. 3rd</span>
-        <span class="step">6. DFT</span>
-        <span class="step">7. 족철</span>
-        <span class="step">8. final</span>
+    </div>
+
+    <div id="opanel-notion" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎨 노션 작업 공정관리</div>
+          <span class="pill amber">15분 감시 중</span>
+        </div>
+        <div class="info-body">전처리 최우선 8단계 순서를 15분마다 감시하고 있어요.</div>
+        <div class="steps">
+          <span class="step first">1. 전처리</span>
+          <span class="step">2. 1st</span>
+          <span class="step">3. T/up</span>
+          <span class="step">4. 2nd</span>
+          <span class="step">5. 3rd</span>
+          <span class="step">6. DFT</span>
+          <span class="step">7. 족철</span>
+          <span class="step">8. final</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="opanel-routine" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">⏰ 매일 자동 루틴</div>
+          <span class="pill">가동 중</span>
+        </div>
+        <div class="row"><span class="k">05:29 아침 브리핑</span><span class="v">날씨 · 뉴스 · 영단어</span></div>
+        <div class="row"><span class="k">14:00 구직 모니터링</span><span class="v">부산 3사 매일 점검</span></div>
+        <div class="row"><span class="k">20:00 기타 레슨</span><span class="v">Day 24 완료</span></div>
+        <div class="row"><span class="k">금 18:00 주말 추천</span><span class="v">부산 즐길거리</span></div>
+        <div class="row"><span class="k">12/18 전화영어</span><span class="v">재개 확인 예정</span></div>
       </div>
     </div>
   </div>
 
-  <!-- 4. 기타 패널 -->
-  <div id="panel-guitar" class="panel">
-    <div class="info-card">
-      <div class="info-head">
-        <div class="info-title">🎸 기타 레슨 &amp; 장비</div>
-        <span class="pill">Day 24 완료</span>
+  <!-- ==================== 2. 음악실 ==================== -->
+  <div id="room-music" class="room-section">
+    <div class="room-card">
+      <svg class="iso-room" viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="200,210 45,135 200,62 355,135" fill="#181624" stroke="#3b2f4a" stroke-width="2"/>
+        <polygon points="45,135 200,62 200,10 45,83" fill="#211c33" stroke="#3b2f4a" stroke-width="2"/>
+        <polygon points="200,62 355,135 355,83 200,10" fill="#191528" stroke="#3b2f4a" stroke-width="2"/>
+
+        <!-- 악보대 (왼쪽) -> 악보 탭 -->
+        <g class="hotspot" onclick="selectMusicTab('score', '악보 칸이에요! 〈내일〉 Em 키 타브와 〈Everlong〉 Drop D 악보가 있어요.')">
+          <line x1="115" y1="145" x2="115" y2="115" stroke="#9ca3af" stroke-width="2.5"/>
+          <polygon points="95,112 135,96 135,76 95,92" fill="#f9fafb" stroke="#cbd5e1" stroke-width="1.5"/>
+          <line x1="101" y1="96" x2="128" y2="85" stroke="#475569" stroke-width="1.5"/>
+          <line x1="101" y1="102" x2="128" y2="91" stroke="#475569" stroke-width="1.5"/>
+        </g>
+
+        <!-- 스피커/앰프 THR (중앙) -> 음원 탭 -->
+        <g class="hotspot" onclick="selectMusicTab('audio', '음원 칸이에요! 원곡 어쿠스틱이랑 유튜브 레슨 링크 모아뒀어요.')">
+          <polygon points="205,120 175,105 205,90 235,105" fill="#d97706" stroke="#fbbf24" stroke-width="1.5"/>
+          <polygon points="175,105 205,120 205,142 175,127" fill="#374151" stroke="#6b7280" stroke-width="1"/>
+          <polygon points="205,120 235,105 235,127 205,142" fill="#1f2937" stroke="#6b7280" stroke-width="1"/>
+          <circle cx="190" cy="122" r="4" fill="#fb923c" opacity="0.8"/>
+        </g>
+
+        <!-- 녹음 마이크/오인페 (오른쪽) -> 연주 녹음 탭 -->
+        <g class="hotspot" onclick="selectMusicTab('record', '연주 녹음 칸이에요! 대표님 녹음 파일 올리면 여기서 바로 들어볼 수 있어요.')">
+          <line x1="280" y1="152" x2="280" y2="112" stroke="#94a3b8" stroke-width="2.5"/>
+          <circle cx="280" cy="107" r="6" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.5"/>
+          <ellipse cx="280" cy="153" rx="10" ry="4" fill="#475569"/>
+        </g>
+
+        <!-- 일렉기타 & 페달보드 (앞쪽) -> 장비/레슨 탭 -->
+        <g class="hotspot" onclick="selectMusicTab('gear', 'GE100 Pro + 삼성폰 페달보드 + 오늘 Day 24 레슨 내용이에요!')">
+          <polygon points="170,175 135,158 175,139 210,156" fill="#111827" stroke="#38bdf8" stroke-width="1.5"/>
+          <circle cx="155" cy="157" r="2.5" fill="#facc15"/>
+          <circle cx="170" cy="157" r="2.5" fill="#34d399"/>
+          <circle cx="185" cy="157" r="2.5" fill="#f472b6"/>
+        </g>
+      </svg>
+      <div class="room-hint">악보대 · 앰프 · 마이크 · 페달보드를 눌러보세요</div>
+    </div>
+
+    <div class="speech">
+      <span class="speech-tag">음악실</span>
+      <span id="musicSpeech">악보, 음원, 연주 녹음을 각각 따로 모아뒀어요!</span>
+    </div>
+
+    <div class="tabs">
+      <div id="mtab-score" class="tab active" onclick="selectMusicTab('score')">🎼 악보</div>
+      <div id="mtab-audio" class="tab" onclick="selectMusicTab('audio')">🎵 음원</div>
+      <div id="mtab-record" class="tab" onclick="selectMusicTab('record')">🎙️ 녹음</div>
+      <div id="mtab-gear" class="tab" onclick="selectMusicTab('gear')">🎛️ 장비·레슨</div>
+    </div>
+
+    <!-- 1. 악보 -->
+    <div id="mpanel-score" class="panel active">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎼 김수철 〈내일〉 (원곡 Em 키)</div>
+          <span class="pill pink">7~12프렛</span>
+        </div>
+        <div class="info-body">박창곤 커버 포지션(1·2·3번 줄) 기본 멜로디 타브 뼈대</div>
+        <div class="tab-box">e|---------7---10-12b~--10-7-----|
+B|--8-10-8---8---------------10~-|
+G|9------------------------------|</div>
       </div>
-      <div class="row"><span class="k">오늘 레슨</span><span class="v">다이아토닉 + 펜타토닉 (파# 추가)</span></div>
-      <div class="row"><span class="k">내일 예정</span><span class="v">Day 25 · 블루스 스케일</span></div>
-      <div class="row"><span class="k">장비 세팅</span><span class="v">GE100 Pro + THR + 폰 페달보드</span></div>
-      <div class="row"><span class="k">연습 곡</span><span class="v">김수철 〈내일〉 · 〈Everlong〉</span></div>
+
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎼 Foo Fighters 〈Everlong〉</div>
+          <span class="pill amber">Drop D 튜닝</span>
+        </div>
+        <div class="info-body">6번 줄만 미(E) → 레(D)로 내리고 치는 어쿠스틱 타브</div>
+        <div class="row">
+          <span class="k">화면 타브 따라치기</span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=oE50_mIkK_E" target="_blank">유튜브 열기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">코드·리듬 상세레슨</span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=FcZxb7NhG34" target="_blank">유튜브 열기</a></span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎼 등려군 〈월량대표아적심〉</div>
+          <span class="pill">핑거스타일</span>
+        </div>
+        <div class="info-body">새 곡 악보 필요하시면 채팅으로 말씀해 주세요. 여기 바로 꽂아둘게요!</div>
+      </div>
+    </div>
+
+    <!-- 2. 음원 -->
+    <div id="mpanel-audio" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎵 참고 음원 &amp; 레퍼런스</div>
+          <span class="pill green">모아보기</span>
+        </div>
+        <div class="row">
+          <span class="k">〈Everlong〉 어쿠스틱 원곡</span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=YLRlOvzs-XU" target="_blank">듣기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">〈내일〉 박창곤 일렉 톤 참고</span>
+          <span class="v">Em · 하이게인 + 딜레이</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 연주 녹음 -->
+    <div id="mpanel-record" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎙️ 대표님 연주 녹음</div>
+          <span class="pill pink">보관함</span>
+        </div>
+        <div class="row"><span class="k">나 그대에게 모두 드리리</span><span class="v">로직 프로 믹스 (11/10)</span></div>
+        <div class="info-body" style="margin-top:8px;">
+          로직에서 뽑은 MP3·WAV 파일을 여기서 바로 들어볼 수 있어요. (채팅으로 녹음 파일 주시면 목록에도 계속 추가해 드릴게요!)
+        </div>
+        <label class="upload-btn">
+          📂 내 폰/맥에서 녹음 파일 열어 듣기
+          <input type="file" accept="audio/*" style="display:none" onchange="playLocalAudio(this)">
+        </label>
+        <div id="audioName" style="font-size:12px; color:#fbbf24; margin-top:6px;"></div>
+        <audio id="localPlayer" controls style="display:none;"></audio>
+      </div>
+    </div>
+
+    <!-- 4. 장비 & 레슨 -->
+    <div id="mpanel-gear" class="panel">
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎸 오늘 레슨 · Day 24</div>
+          <span class="pill">완료</span>
+        </div>
+        <div class="info-body">다이아토닉 + 펜타토닉 섞기: Em 펜타토닉에 **파#(3번 줄 11프렛)** 하나만 추가해 감성 살리기!</div>
+      </div>
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎛️ 내 기타 장비 세팅</div>
+          <span class="pill amber">저장됨</span>
+        </div>
+        <div class="row"><span class="k">멀티이펙터</span><span class="v">MOOER GE100 Pro (V1.3.3)</span></div>
+        <div class="row"><span class="k">앰프 연결</span><span class="v">야마하 THR (FLAT / AUX IN)</span></div>
+        <div class="row"><span class="k">플러그인</span><span class="v">로직 프로 + Guitar Rig 7</span></div>
+        <div class="row"><span class="k">컨트롤러</span><span class="v">삼성폰 터치 페달보드</span></div>
+      </div>
     </div>
   </div>
 
-  <div class="footer">Pickle Assistant · 대표님 전용 비서실</div>
+  <div class="footer">Pickle Assistant · 대표님 전용 비서실 &amp; 음악실</div>
 </div>
 
 <script>
-function selectTab(id, msg) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  document.getElementById('panel-' + id).classList.add('active');
-  if (msg) {
-    document.getElementById('speechText').textContent = msg;
-  } else {
-    const defaults = {
-      briefing: '오늘 아침 브리핑과 매일 돌아가는 루틴이에요.',
-      job: '부산 신조선 도장·전처리 구직 공고는 매일 2시에 제가 챙기고 있어요.',
-      notion: '노션 도장 공정표는 15분마다 순서 오류를 확인하고 있어요.',
-      guitar: '오늘 기타 레슨 Day 24까지 완료! 저녁에 5분만 쳐보세요.'
-    };
-    document.getElementById('speechText').textContent = defaults[id];
-  }
+function switchRoom(room) {
+  document.querySelectorAll('.room-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.room-section').forEach(s => s.classList.remove('active'));
+  document.getElementById('btn-' + room).classList.add('active');
+  document.getElementById('room-' + room).classList.add('active');
+}
+
+function selectOfficeTab(id, msg) {
+  document.querySelectorAll('#room-office .tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#room-office .panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('otab-' + id).classList.add('active');
+  document.getElementById('opanel-' + id).classList.add('active');
+  const defaults = {
+    briefing: '오늘 영도구 청학동 날씨와 핵심 소식이에요.',
+    job: '부산 신조선 도장·전처리 구직 공고는 매일 2시에 제가 챙기고 있어요.',
+    notion: '노션 도장 공정표는 15분마다 순서 오류를 확인하고 있어요.',
+    routine: '매일 자동으로 돌아가는 대표님 루틴 목록이에요.'
+  };
+  document.getElementById('speechText').textContent = msg || defaults[id];
+}
+
+function selectMusicTab(id, msg) {
+  document.querySelectorAll('#room-music .tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('#room-music .panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('mtab-' + id).classList.add('active');
+  document.getElementById('mpanel-' + id).classList.add('active');
+  const defaults = {
+    score: '연습 중인 곡들 악보와 타브 뼈대를 모아뒀어요.',
+    audio: '원곡과 참고 음원 링크를 모아뒀어요.',
+    record: '로직 프로에서 녹음한 연주 파일을 바로 틀어볼 수 있어요.',
+    gear: '오늘 기타 레슨 Day 24와 장비 세팅 메모예요.'
+  };
+  document.getElementById('musicSpeech').textContent = msg || defaults[id];
+}
+
+function playLocalAudio(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const player = document.getElementById('localPlayer');
+  const nameEl = document.getElementById('audioName');
+  nameEl.textContent = '재생 중: ' + file.name;
+  player.src = URL.createObjectURL(file);
+  player.style.display = 'block';
+  player.play();
 }
 </script>
 </body>
