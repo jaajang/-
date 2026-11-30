@@ -1408,6 +1408,32 @@ function saveHullStageMemo(hIdx, sIdx, val) {
   hulls[hIdx].stageMemos[sIdx] = val;
   saveHulls(hulls);
 }
+function addHullCustomCheckItem(hIdx, sIdx) {
+  const inp = document.getElementById(`stageMemoAdd_${hIdx}`);
+  const txt = (inp ? inp.value : '').trim();
+  if (!txt) return;
+  const hulls = loadHulls();
+  if (!hulls[hIdx].customStageItems) hulls[hIdx].customStageItems = {};
+  if (!Array.isArray(hulls[hIdx].customStageItems[sIdx])) hulls[hIdx].customStageItems[sIdx] = [];
+  hulls[hIdx].customStageItems[sIdx].push({ text: txt, done: false });
+  if (hulls[hIdx].stageMemos) hulls[hIdx].stageMemos[sIdx] = '';
+  saveHulls(hulls);
+  renderHulls();
+}
+function toggleHullCustomCheckItem(hIdx, sIdx, cIdx) {
+  const hulls = loadHulls();
+  const arr = (hulls[hIdx].customStageItems && hulls[hIdx].customStageItems[sIdx]) || [];
+  if (arr[cIdx]) arr[cIdx].done = !arr[cIdx].done;
+  saveHulls(hulls);
+  renderHulls();
+}
+function delHullCustomCheckItem(hIdx, sIdx, cIdx) {
+  const hulls = loadHulls();
+  const arr = (hulls[hIdx].customStageItems && hulls[hIdx].customStageItems[sIdx]) || [];
+  arr.splice(cIdx, 1);
+  saveHulls(hulls);
+  renderHulls();
+}
 function updateHullCrew(hIdx, val) {
   const hulls = loadHulls();
   hulls[hIdx].crew = Math.max(0, parseInt(val || '0', 10));
@@ -1713,11 +1739,12 @@ function renderHulls() {
           </div>`;
       }
 
+      const customItems = (h.customStageItems && h.customStageItems[hullActiveStage]) || [];
       const stageDetailBox = `
         <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
-            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;${isStepDone ? '' : 'color:#ffffff;'}" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✅ 완료됨 (해제)' : '🟥 완료 체크'}</button>
+            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;${isStepDone ? '' : 'color:#ffffff;'}" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? `✅ ${STAGES[hullActiveStage]} 완료됨` : `🟥 ${STAGES[hullActiveStage]} 완료 체크`}</button>
           </div>
           <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${activeDet.items.map((txt, itemIdx) => {
@@ -1727,8 +1754,20 @@ function renderHulls() {
                 <span style="${checked ? 'text-decoration:line-through;opacity:0.85;' : ''}">${txt}</span>
               </label>`;
             }).join('')}
+            ${customItems.map((ci, cIdx) => `
+              <div style="display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.4;color:${ci.done ? '#34d399' : '#fbbf24'};">
+                <label style="display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;">
+                  <input type="checkbox" style="width:18px;height:18px;flex-shrink:0;" ${ci.done ? 'checked' : ''} onchange="toggleHullCustomCheckItem(${i},${hullActiveStage},${cIdx})">
+                  <span style="${ci.done ? 'text-decoration:line-through;opacity:0.85;' : ''}">${ci.text}</span>
+                </label>
+                <button class="g-btn" style="padding:2px 7px;font-size:11px;flex-shrink:0;" onclick="delHullCustomCheckItem(${i},${hullActiveStage},${cIdx})">✕</button>
+              </div>
+            `).join('')}
           </div>
-          <input type="text" value="${stMemo.replace(/"/g, '&quot;')}" placeholder="이 단계 현장 메모 (예: Sa 2½ 합격, 블라스팅 완료)" onchange="saveHullStageMemo(${i},${hullActiveStage},this.value)" style="width:100%;margin-top:9px;background:#181b24;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:7px 9px;font-size:13px;">
+          <div style="display:flex;gap:5px;margin-top:9px;">
+            <input id="stageMemoAdd_${i}" type="text" value="${stMemo.replace(/"/g, '&quot;')}" placeholder="메모 적고 + 추가 (위 체크박스에 올라감)" onkeydown="if(event.key==='Enter'){event.preventDefault();addHullCustomCheckItem(${i},${hullActiveStage});}" style="flex:1;min-width:0;background:#181b24;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:7px 9px;font-size:13px;">
+            <button class="g-btn plus" style="padding:7px 12px;font-size:12.5px;white-space:nowrap;" onclick="addHullCustomCheckItem(${i},${hullActiveStage})">+ 추가</button>
+          </div>
         </div>`;
       const editor = (openHullIdx === i) ? `
         <div class="hull-editor">
