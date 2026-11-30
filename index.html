@@ -1196,6 +1196,7 @@ function loadHulls() {
           }
         });
       }
+      if (typeof syncStepsFromCalLogs === 'function') syncStepsFromCalLogs(item);
       return item;
     });
   } catch { return JSON.parse(JSON.stringify(DEFAULT_HULLS)); }
@@ -1262,10 +1263,39 @@ function ensureCalLog(h, mode, dKey) {
   if (!h.calLogs[mode][dKey]) h.calLogs[mode][dKey] = { stages: [], workers: [], note: '' };
   return h.calLogs[mode][dKey];
 }
+function syncStepsFromCalLogs(h) {
+  if (!h.calLogs) return;
+  const prepLogs = h.calLogs.prep || {};
+  const paintLogs = h.calLogs.paint || {};
+  const hasPrep = Object.values(prepLogs).some(r => r && Array.isArray(r.stages) && r.stages.includes('전처리'));
+  if (hasPrep) {
+    h.steps[0] = true;
+    h.steps[1] = true; // 전처리 완료 시 1st sp 연동
+  }
+  const paintStageMap = [
+    { tag: '1st sp', idx: 1 },
+    { tag: 'T/up', idx: 2 },
+    { tag: '2nd', idx: 3 },
+    { tag: '3rd', idx: 4 },
+    { tag: 'DFT', idx: 5 },
+    { tag: '족철', idx: 6 },
+    { tag: 'final', idx: 7 }
+  ];
+  paintStageMap.forEach(({ tag, idx }) => {
+    const hasTag = Object.values(paintLogs).some(r => r && Array.isArray(r.stages) && r.stages.includes(tag));
+    if (hasTag) h.steps[idx] = true;
+  });
+}
 function toggleHullCalDone(hIdx, mode, dKey) {
   const hulls = loadHulls();
   const log = ensureCalLog(hulls[hIdx], mode, dKey);
   log.done = !log.done;
+  if (log.done) {
+    (log.stages || []).forEach(tag => {
+      const sIdx = (tag === '1st sp') ? 1 : STAGES.indexOf(tag);
+      if (sIdx >= 0) hulls[hIdx].steps[sIdx] = true;
+    });
+  }
   saveHulls(hulls);
   renderHulls();
 }
@@ -1281,14 +1311,26 @@ function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
     if (log.stages.includes('전처리')) {
       if (!pLog.stages.includes('1st sp')) pLog.stages.push('1st sp');
       hulls[hIdx].steps[0] = true;
+      hulls[hIdx].steps[1] = true;
     } else {
       const pIdx = pLog.stages.indexOf('1st sp');
       if (pIdx >= 0) pLog.stages.splice(pIdx, 1);
+      const stillPrep = Object.values(hulls[hIdx].calLogs.prep || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes('전처리'));
+      const still1st = Object.values(hulls[hIdx].calLogs.paint || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes('1st sp'));
+      if (!stillPrep) hulls[hIdx].steps[0] = false;
+      if (!still1st) hulls[hIdx].steps[1] = false;
+    }
+  } else {
+    const sIdx = (tag === '1st sp') ? 1 : STAGES.indexOf(tag);
+    if (sIdx >= 0) {
+      if (log.stages.includes(tag)) {
+        hulls[hIdx].steps[sIdx] = true;
+      } else {
+        const stillHas = Object.values((hulls[hIdx].calLogs && hulls[hIdx].calLogs[mode]) || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes(tag));
+        if (!stillHas) hulls[hIdx].steps[sIdx] = false;
+      }
     }
   }
-  // 공정표 단계 체크와도 연동
-  const sIdx = (tag === '1st sp') ? 1 : STAGES.indexOf(tag);
-  if (sIdx >= 0 && log.stages.includes(tag)) hulls[hIdx].steps[sIdx] = true;
   saveHulls(hulls);
   renderHulls();
 }
