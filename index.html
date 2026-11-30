@@ -1303,7 +1303,12 @@ function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
   const hulls = loadHulls();
   const log = ensureCalLog(hulls[hIdx], mode, dKey);
   const idx = log.stages.indexOf(tag);
-  if (idx >= 0) log.stages.splice(idx, 1);
+  const willAdd = idx < 0;
+  const msg = willAdd
+    ? `${dKey} 날짜에 '${tag}' 완료를 달력에 표시할까요?`
+    : `${dKey} 날짜의 '${tag}' 표시를 해제할까요?`;
+  if (!confirm(msg)) return;
+  if (!willAdd) log.stages.splice(idx, 1);
   else log.stages.push(tag);
   // 전처리 검사 완료 시 도장 달력 같은 날짜에 '1st sp' 자동 연동
   if (mode === 'prep' && tag === '전처리') {
