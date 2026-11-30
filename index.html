@@ -1340,6 +1340,17 @@ function setRate(target, idx, val) {
   saveWageData(d);
   renderWage();
 }
+function setOtRate(target, idx, val) {
+  const d = loadWageData();
+  const obj = (target === 'me') ? d.me : d.workers[idx];
+  if (!obj) return;
+  obj.otRate = Math.max(0, parseInt(val || '0', 10));
+  saveWageData(d);
+  renderWage();
+}
+function calcGross(obj, st) {
+  return Math.round((st.workDays * (obj.rate || 0)) + (st.otHours * (obj.otRate || 0)));
+}
 function addWorker() {
   const nEl = document.getElementById('newWName');
   const rEl = document.getElementById('newWRate');
@@ -1441,9 +1452,10 @@ function copyWageText(target, idx) {
   const obj = (target === 'me') ? d.me : d.workers[idx];
   if (!obj) return;
   const st = getObjStats(obj);
-  const gross = obj.rate * st.gongsu;
+  const gross = calcGross(obj, st);
   const net = calcNet(gross);
-  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 출근 ${st.workDays}일 / 휴무 ${st.absentDays}일 (잔업 ${st.otHours}시간)\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
+  const otInfo = obj.otRate ? ` (시간당 ${fmtWon(obj.otRate)})` : '';
+  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 출근 ${st.workDays}일 / 휴무 ${st.absentDays}일 (잔업 ${st.otHours}시간${otInfo})\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
   if (navigator.clipboard) navigator.clipboard.writeText(txt);
   alert('복사됐어요!\n\n' + txt);
 }
@@ -1451,9 +1463,9 @@ function renderWage() {
   const d = loadWageData();
   document.getElementById('wageMonthLabel').textContent = `${wageYear}년 ${wageMonth}월`;
   const meSt = getObjStats(d.me);
-  const meGross = d.me.rate * meSt.gongsu;
+  const meGross = calcGross(d.me, meSt);
   const meNet = calcNet(meGross);
-  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * getObjStats(w).gongsu, 0);
+  const wGrossTotal = d.workers.reduce((s, w) => s + calcGross(w, getObjStats(w)), 0);
   const wNetTotal = calcNet(wGrossTotal);
 
   document.getElementById('wageTotalSummary').innerHTML =
@@ -1464,12 +1476,13 @@ function renderWage() {
       <div class="info-title" style="color:#fff;">👑 장선생 (본인)</div>
       <span class="pill pink">출근 ${meSt.workDays}일${meSt.absentDays ? ` · 휴무 ${meSt.absentDays}일` : ''} · 잔업 ${meSt.otHours}시간</span>
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
-      <span>일당 <input type="number" value="${d.me.rate}" style="width:92px;background:#11131a;border:1px solid rgba(244,114,182,0.5);color:#fff;border-radius:7px;padding:4px 6px;text-align:right;font-weight:700;" onchange="setRate('me',0,this.value)"> 원</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; gap:6px;">
+      <span>일당 <input type="number" value="${d.me.rate}" style="width:82px;background:#11131a;border:1px solid rgba(244,114,182,0.5);color:#fff;border-radius:7px;padding:4px 6px;text-align:right;font-weight:700;" onchange="setRate('me',0,this.value)"> 원</span>
       <span style="font-size:16px; font-weight:800; color:var(--amber);">${fmtWon(meNet)}</span>
     </div>
-    <div style="font-size:11px; color:#d1d5db; margin-top:4px; text-align:right;">
-      ${applyTax33 ? `세전 ${fmtWon(meGross)} (3.3% 공제)` : '세전 기준'}
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#d1d5db; margin-top:5px;">
+      <span>잔업시급 <input type="number" value="${d.me.otRate || 0}" placeholder="0" style="width:74px;background:#11131a;border:1px solid rgba(244,114,182,0.35);color:#fff;border-radius:6px;padding:3px 5px;text-align:right;" onchange="setOtRate('me',0,this.value)"> 원</span>
+      <span>${applyTax33 ? `세전 ${fmtWon(meGross)} (3.3% 공제)` : '세전 기준'}</span>
     </div>
     <div class="gongsu-btns">
       <button class="g-btn plus" onclick="addGongsu('me',0,1.0)">+1.0</button>
@@ -1486,7 +1499,7 @@ function renderWage() {
 
   document.getElementById('workerWageList').innerHTML = d.workers.map((w, i) => {
     const wSt = getObjStats(w);
-    const gross = w.rate * wSt.gongsu;
+    const gross = calcGross(w, wSt);
     const net = calcNet(gross);
     const key = `w_${i}`;
     return `
@@ -1496,8 +1509,11 @@ function renderWage() {
           <span style="font-weight:800; font-size:14px; color:var(--green);">${fmtWon(net)}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-size:11px; color:var(--muted);">
-          <span>일당 <input type="number" value="${w.rate}" style="width:84px;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:3px 5px;text-align:right;" onchange="setRate('w',${i},this.value)"> 원</span>
-          <span>${applyTax33 ? `세전 ${fmtWon(gross)}` : '세전'}</span>
+          <span>일당 <input type="number" value="${w.rate}" style="width:78px;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:3px 5px;text-align:right;" onchange="setRate('w',${i},this.value)"> 원</span>
+          <span>잔업시급 <input type="number" value="${w.otRate || 0}" placeholder="0" style="width:68px;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:3px 5px;text-align:right;" onchange="setOtRate('w',${i},this.value)"> 원</span>
+        </div>
+        <div style="font-size:10px; color:var(--muted); margin-top:3px; text-align:right;">
+          ${applyTax33 ? `세전 ${fmtWon(gross)} (3.3% 공제)` : '세전 기준'}
         </div>
         <div class="gongsu-btns">
           <button class="g-btn plus" onclick="addGongsu('w',${i},1.0)">+1.0</button>
