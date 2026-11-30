@@ -307,7 +307,7 @@
     background: #11131a; border: 1px solid #2c3142; font-size: 12px; color: #d1d5db; line-height: 1.45;
   }
   .hull-editor {
-    margin-top: 8px; padding: 8px 4px 4px; border-radius: 0;
+    margin-top: 8px; padding: 8px 0 4px; border-radius: 0;
     background: transparent; border: none; border-top: 1px dashed #2c3142;
   }
 
@@ -1413,22 +1413,22 @@ function renderHulls() {
         const remColor = isLow ? '#f87171' : '#34d399';
         const kindTag = p.kind ? `<span style="background:rgba(96,165,250,0.18);color:#93c5fd;padding:1px 5px;border-radius:4px;font-size:10px;margin-right:4px;">${p.kind}</span>` : '';
         return `
-          <div style="background:#141720;border:1px solid #262b3a;border-radius:9px;padding:8px 10px;margin-top:7px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <span style="font-size:12px;font-weight:700;color:#fff;">${kindTag}[${p.maker}] ${p.product}</span>
-              <span style="font-size:10.5px;color:${isLow ? '#f87171' : '#9ca3af'};white-space:nowrap;">입고 ${p.total} · 소모 ${p.used} · <b style="color:${remColor};">남음 ${rem}캔</b></span>
+          <div style="background:#141720;border-radius:8px;padding:9px 8px;margin-top:7px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span style="font-size:13.5px;font-weight:700;color:#fff;">${kindTag}[${p.maker}] ${p.product}</span>
+              <span style="font-size:12.5px;color:${isLow ? '#f87171' : '#d1d5db'};white-space:nowrap;">입고 ${p.total} · 소모 ${p.used} · <b style="color:${remColor};">남음 ${rem}캔</b></span>
             </div>
-            <div style="display:flex;height:8px;background:#232838;border-radius:99px;overflow:hidden;margin:6px 0;">
+            <div style="display:flex;height:8px;background:#232838;border-radius:99px;overflow:hidden;margin:7px 0;">
               <div style="width:${usedPct}%;background:#f59e0b;" title="소모 ${usedPct}%"></div>
               <div style="width:${remPct}%;background:${remColor};" title="남음 ${remPct}%"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);">
               <span>소모 ${usedPct}% · 남음 ${remPct}%${isLow ? ' ⚠️ 부족' : ''}</span>
               <div style="display:flex;gap:4px;flex-shrink:0;">
-                <button class="g-btn" style="padding:3px 7px;font-size:11px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="addHullPaintStock(${i},${pi})">+입고</button>
-                <button class="g-btn minus" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
-                <button class="g-btn plus" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
-                <button class="g-btn" style="padding:3px 7px;font-size:11px;white-space:nowrap;" onclick="delHullPaint(${i},${pi})">✕</button>
+                <button class="g-btn" style="padding:4px 8px;font-size:12px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="addHullPaintStock(${i},${pi})">+입고</button>
+                <button class="g-btn minus" style="padding:4px 9px;font-size:12px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
+                <button class="g-btn plus" style="padding:4px 9px;font-size:12px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
+                <button class="g-btn" style="padding:4px 8px;font-size:12px;white-space:nowrap;" onclick="delHullPaint(${i},${pi})">✕</button>
               </div>
             </div>
           </div>`;
@@ -1438,21 +1438,21 @@ function renderHulls() {
       const stChecks = h.stageChecks || {};
       const stMemo = (h.stageMemos && h.stageMemos[hullActiveStage]) || '';
       const stageDetailBox = `
-        <div style="background:#141720;border:1px solid #38bdf8;border-radius:9px;padding:8px 10px;margin-top:8px;">
+        <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:11.5px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
-            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:3px 9px;font-size:11px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
+            <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
+            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
           </div>
-          <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${activeDet.items.map((txt, itemIdx) => {
               const checked = !!stChecks[`${hullActiveStage}_${itemIdx}`];
-              return `<label style="display:flex;align-items:center;gap:6px;font-size:11px;color:${checked ? '#34d399' : '#d1d5db'};cursor:pointer;">
-                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHullStageCheckItem(${i},${hullActiveStage},${itemIdx})">
+              return `<label style="display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.4;color:${checked ? '#34d399' : '#e5e7eb'};cursor:pointer;">
+                <input type="checkbox" style="width:18px;height:18px;flex-shrink:0;" ${checked ? 'checked' : ''} onchange="toggleHullStageCheckItem(${i},${hullActiveStage},${itemIdx})">
                 <span style="${checked ? 'text-decoration:line-through;opacity:0.85;' : ''}">${txt}</span>
               </label>`;
             }).join('')}
           </div>
-          <input type="text" value="${stMemo.replace(/"/g, '&quot;')}" placeholder="이 단계 현장 메모 (예: Sa 2½ 합격, 블라스팅 완료)" onchange="saveHullStageMemo(${i},${hullActiveStage},this.value)" style="width:100%;margin-top:7px;background:#181b24;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:5px 8px;font-size:11px;">
+          <input type="text" value="${stMemo.replace(/"/g, '&quot;')}" placeholder="이 단계 현장 메모 (예: Sa 2½ 합격, 블라스팅 완료)" onchange="saveHullStageMemo(${i},${hullActiveStage},this.value)" style="width:100%;margin-top:9px;background:#181b24;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:7px 9px;font-size:13px;">
         </div>`;
       const editor = (openHullIdx === i) ? `
         <div class="hull-editor">
@@ -1461,9 +1461,9 @@ function renderHulls() {
           </div>
           ${stageDetailBox}
           <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #2c3142;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <span style="font-size:12px;font-weight:800;color:#93c5fd;">🎨 도료 수량 · 소모량 (캔)</span>
-              <button class="g-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="copyHullPaints(${i})">📋 노션 전달 복사</button>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+              <span style="font-size:13.5px;font-weight:800;color:#93c5fd;">🎨 도료 수량 · 소모량 (캔)</span>
+              <button class="g-btn" style="padding:5px 10px;font-size:12px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="copyHullPaints(${i})">📋 노션 전달 복사</button>
             </div>
             ${paintRows || '<div style="font-size:11px;color:var(--muted);margin-top:6px;">등록된 도료가 없어요. 아래에서 추가해 보세요.</div>'}
             <div style="background:#141720;border:1px solid #2c3142;border-radius:10px;padding:9px;margin-top:9px;">
@@ -1504,8 +1504,8 @@ function renderHulls() {
           </div>
         </div>` : '';
       return `
-        <div class="prog-item" style="background:#11141d;padding:7px 8px;border-radius:8px;border:1px solid #222736;">
-          <div class="prog-top" style="cursor:pointer;align-items:flex-start;gap:8px;" onclick="toggleHullEditor(${i})">
+        <div class="prog-item" style="background:transparent;padding:9px 2px;border-radius:0;border:none;border-top:1px solid #262b3a;">
+          <div class="prog-top" style="cursor:pointer;align-items:flex-start;gap:8px;font-size:14.5px;font-weight:700;" onclick="toggleHullEditor(${i})">
             <span style="min-width:0;flex:1;line-height:1.35;">${zoneName} (${h.crew}명) ▾${paintBadge}</span>
             <span style="color:${statusColor};font-weight:700;white-space:nowrap;flex-shrink:0;">${statusText}</span>
           </div>
@@ -1515,9 +1515,9 @@ function renderHulls() {
     }).join('') + `</div>` : '';
 
     return `
-      <div class="prog-item" style="background:#161a24;border:${isGrpOpen ? '2px solid #facc15;box-shadow:0 0 12px rgba(250,204,21,0.22)' : '1px solid #262b3a'};border-radius:10px;padding:9px 10px;margin-top:8px;">
+      <div class="prog-item" style="background:#161a24;border:${isGrpOpen ? '2px solid #facc15;box-shadow:0 0 12px rgba(250,204,21,0.22)' : '1px solid #262b3a'};border-radius:10px;padding:10px 8px;margin-top:8px;">
         <div class="prog-top" style="cursor:pointer;align-items:center;gap:8px;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')">
-          <span style="font-size:13px;font-weight:800;color:#fff;">🚢 ${hullNo} <span style="font-size:11px;font-weight:600;color:var(--muted);">(${items.length}개 구역)</span> ${isGrpOpen ? '▲' : '▼'}</span>
+          <span style="font-size:15px;font-weight:800;color:#fff;">🚢 ${hullNo} <span style="font-size:12px;font-weight:600;color:var(--muted);">(${items.length}개 구역)</span> ${isGrpOpen ? '▲' : '▼'}</span>
           <span style="color:${grpColor};font-weight:700;white-space:nowrap;">${grpIcon}</span>
         </div>
         <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')"><div class="prog-fill" style="width:${avgPct}%;${hasErr ? 'background:var(--red);' : ''}"></div></div>
