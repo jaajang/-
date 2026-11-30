@@ -1776,7 +1776,7 @@ function renderHulls() {
             badge = '기록';
           }
           calCells.push(`
-            <div onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 1px;text-align:center;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+            <div data-cal-day="${d}" onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 1px;text-align:center;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;z-index:2;">
               <span style="font-size:12px;font-weight:700;color:${isSel ? '#93c5fd' : '#e5e7eb'};">${d}</span>
               ${badge ? `<span style="font-size:9px;font-weight:800;color:${hullCalMode === 'prep' ? '#34d399' : '#fbbf24'};margin-top:2px;line-height:1.1;word-break:keep-all;">${badge}</span>` : ''}
             </div>`);
@@ -1824,9 +1824,15 @@ function renderHulls() {
             </div>`;
         }
 
+        const selRec = hullCalDay ? (modeLogs[hullDateKey(hullCalDay)] || {}) : {};
+        const selStages = Array.isArray(selRec.stages) ? selRec.stages : [];
         const stageChipsInline = `
-          <div class="steps" style="margin-top:8px;margin-bottom:4px;">
-            ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" style="${h.steps[si] ? 'border:1.5px solid #34d399;' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
+          <div class="steps" style="margin-top:14px;margin-bottom:4px;position:relative;z-index:2;">
+            ${STAGES.map((st, si) => {
+              const tagName = (si === 1) ? '1st sp' : st;
+              const isLinked = selStages.includes(tagName) || (pendingStageConfirm && pendingStageConfirm.hIdx === i && pendingStageConfirm.sIdx === si);
+              return `<span data-stage-chip="${si}" class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" style="${h.steps[si] ? 'border:1.5px solid #34d399;' : ''}${isLinked ? 'box-shadow:0 0 0 2px #60a5fa, 0 0 10px rgba(96,165,250,0.45);' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`;
+            }).join('')}
           </div>`;
         const confirmInlineHtml = (pendingStageConfirm && pendingStageConfirm.hIdx === i) ? `
           <div style="margin-top:8px;padding:10px;background:#1e293b;border:1.5px solid #fbbf24;border-radius:9px;">
@@ -1842,7 +1848,8 @@ function renderHulls() {
           </div>` : '';
 
         calBoxHtml = `
-          <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
+          <div id="calLinkWrap_${i}" style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;position:relative;">
+            <svg id="calLinkSvg_${i}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible;"></svg>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <button class="g-btn" style="padding:3px 9px;font-size:12px;" onclick="shiftHullCalMonth(-1)">◀</button>
               <span style="font-size:13.5px;font-weight:800;color:#fff;">${hullCalMode === 'prep' ? '📅 전처리 달력' : '🎨 도장 달력 (1st~final)'} · ${hullCalYear}.${hullCalMonth}</span>
@@ -1851,7 +1858,7 @@ function renderHulls() {
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:10.5px;color:var(--muted);margin-bottom:4px;">
               <span style="color:#f87171;">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span style="color:#60a5fa;">토</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;">
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;position:relative;z-index:2;">
               ${calCells.join('')}
             </div>
             ${stageChipsInline}
@@ -1999,7 +2006,56 @@ function renderHulls() {
         ${zonesHtml}
       </div>`;
   }).join('');
+  requestAnimationFrame(() => drawHullCalLinks());
 }
+function drawHullCalLinks() {
+  if (openHullIdx < 0 || !(hullCalMode === 'prep' || hullCalMode === 'paint')) return;
+  const wrap = document.getElementById(`calLinkWrap_${openHullIdx}`);
+  const svg = document.getElementById(`calLinkSvg_${openHullIdx}`);
+  if (!wrap || !svg) return;
+  const hulls = loadHulls();
+  const h = hulls[openHullIdx];
+  if (!h) return;
+  const d = hullCalDay;
+  if (!d) { svg.innerHTML = ''; return; }
+  const dayEl = wrap.querySelector(`[data-cal-day="${d}"]`);
+  if (!dayEl) { svg.innerHTML = ''; return; }
+  const modeLogs = (h.calLogs && h.calLogs[hullCalMode]) || {};
+  const rec = modeLogs[hullDateKey(d)] || { stages: [] };
+  const stages = Array.isArray(rec.stages) ? [...rec.stages] : [];
+  if (pendingStageConfirm && pendingStageConfirm.hIdx === openHullIdx && !stages.includes(pendingStageConfirm.tag)) {
+    stages.push(pendingStageConfirm.tag);
+  }
+  if (!stages.length) { svg.innerHTML = ''; return; }
+
+  const wRect = wrap.getBoundingClientRect();
+  const dRect = dayEl.getBoundingClientRect();
+  const x1 = dRect.left - wRect.left + dRect.width / 2;
+  const y1 = dRect.bottom - wRect.top - 2;
+
+  const defs = `
+    <defs>
+      <marker id="calArrowHead_${openHullIdx}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#60a5fa"/>
+      </marker>
+    </defs>`;
+  let paths = `<circle cx="${x1.toFixed(1)}" cy="${y1.toFixed(1)}" r="4" fill="#fbbf24" stroke="#141720" stroke-width="1.5"/>`;
+
+  stages.forEach(tag => {
+    const si = (tag === '1st sp') ? 1 : STAGES.indexOf(tag);
+    if (si < 0) return;
+    const chipEl = wrap.querySelector(`[data-stage-chip="${si}"]`);
+    if (!chipEl) return;
+    const cRect = chipEl.getBoundingClientRect();
+    const x2 = cRect.left - wRect.left + cRect.width / 2;
+    const y2 = cRect.top - wRect.top - 2;
+    const midY = y1 + Math.max(18, (y2 - y1) * 0.55);
+    const isPending = pendingStageConfirm && pendingStageConfirm.hIdx === openHullIdx && pendingStageConfirm.sIdx === si;
+    paths += `<path d="M ${x1.toFixed(1)},${y1.toFixed(1)} C ${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${(y2 - 20).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${isPending ? '#fbbf24' : '#60a5fa'}" stroke-width="2.2" stroke-linecap="round" ${isPending ? 'stroke-dasharray="5 4"' : ''} opacity="0.92" marker-end="url(#calArrowHead_${openHullIdx})"/>`;
+  });
+  svg.innerHTML = defs + paths;
+}
+window.addEventListener('resize', drawHullCalLinks);
 renderHulls();
 
 // ==================== 💰 임금·공수 정산기 (폰 저장 + 개인별 달력) ====================
