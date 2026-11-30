@@ -1251,8 +1251,19 @@ function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
   const idx = log.stages.indexOf(tag);
   if (idx >= 0) log.stages.splice(idx, 1);
   else log.stages.push(tag);
+  // 전처리 검사 완료 시 도장 달력 같은 날짜에 '1st sp' 자동 연동
+  if (mode === 'prep' && tag === '전처리') {
+    const pLog = ensureCalLog(hulls[hIdx], 'paint', dKey);
+    if (log.stages.includes('전처리')) {
+      if (!pLog.stages.includes('1st sp')) pLog.stages.push('1st sp');
+      hulls[hIdx].steps[0] = true;
+    } else {
+      const pIdx = pLog.stages.indexOf('1st sp');
+      if (pIdx >= 0) pLog.stages.splice(pIdx, 1);
+    }
+  }
   // 공정표 단계 체크와도 연동
-  const sIdx = STAGES.indexOf(tag);
+  const sIdx = (tag === '1st sp') ? 1 : STAGES.indexOf(tag);
   if (sIdx >= 0 && log.stages.includes(tag)) hulls[hIdx].steps[sIdx] = true;
   saveHulls(hulls);
   renderHulls();
@@ -1570,7 +1581,7 @@ function renderHulls() {
             (wd.workers || []).forEach(w => { if (w.name && !wageNames.includes(w.name)) wageNames.push(w.name); });
           } catch {}
           (rec.workers || []).forEach(wn => { if (!wageNames.includes(wn)) wageNames.push(wn); });
-          const paintStages = ['1st', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
+          const paintStages = ['1st sp', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
           const stageButtonsHtml = hullCalMode === 'paint' ? `
             <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">🎨 이 날 작업한 도장 단계 선택 (달력에 표시)</div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
@@ -1580,7 +1591,7 @@ function renderHulls() {
               }).join('')}
             </div>` : `
             <div style="margin-bottom:8px;">
-              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✓ 전처리 작업일 기록됨' : '⬜ 전처리 작업일 체크'}</button>
+              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✓ 전처리 검사 완료 (도장 1st sp 연동)' : '⬜ 전처리 검사 완료'}</button>
             </div>`;
 
           dayEditorHtml = `
