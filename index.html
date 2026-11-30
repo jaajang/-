@@ -1193,6 +1193,7 @@ function addHull() {
   renderHulls();
 }
 function addHullPaint(hIdx) {
+  const kind = document.getElementById(`pKind_${hIdx}`).value;
   const mk = document.getElementById(`pMaker_${hIdx}`).value.trim();
   const pr = document.getElementById(`pProd_${hIdx}`).value.trim();
   const tot = Math.max(0, parseFloat(document.getElementById(`pTotal_${hIdx}`).value || '0'));
@@ -1200,9 +1201,24 @@ function addHullPaint(hIdx) {
   if (!mk && !pr) return;
   const hulls = loadHulls();
   if (!hulls[hIdx].paints) hulls[hIdx].paints = [];
-  hulls[hIdx].paints.push({ maker: mk || '미지정', product: pr || '-', total: tot, used: Math.min(tot, usd) });
+  hulls[hIdx].paints.push({ kind: kind || '주제', maker: mk || '미지정', product: pr || '-', total: tot, used: Math.min(tot, usd) });
   saveHulls(hulls);
   renderHulls();
+}
+function copyHullPaints(hIdx) {
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h) return;
+  const paints = h.paints || [];
+  const lines = paints.length
+    ? paints.map(p => {
+        const rem = Math.max(0, Math.round((p.total - p.used) * 10) / 10);
+        return `- [${p.kind || '도료'}] ${p.maker} / ${p.product} : 입고 ${p.total}캔 · 소모 ${p.used}캔 · 남음 ${rem}캔`;
+      }).join('\n')
+    : '- 등록된 도료 없음';
+  const txt = `[노션 도료 반영] ${h.name}\n${lines}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  alert('복사됐어요! 피클 채팅창에 붙여넣어 주세요.\n\n' + txt);
 }
 function stepHullPaint(hIdx, pIdx, delta) {
   const hulls = loadHulls();
@@ -1252,22 +1268,23 @@ function renderHulls() {
       const remPct = Math.max(0, 100 - usedPct);
       const isLow = p.total > 0 && (rem / p.total) <= 0.2;
       const remColor = isLow ? '#f87171' : '#34d399';
+      const kindTag = p.kind ? `<span style="background:rgba(96,165,250,0.18);color:#93c5fd;padding:1px 5px;border-radius:4px;font-size:10px;margin-right:4px;">${p.kind}</span>` : '';
       return `
-        <div style="background:#141720;border:1px solid #262b3a;border-radius:8px;padding:7px 9px;margin-top:6px;">
+        <div style="background:#141720;border:1px solid #262b3a;border-radius:9px;padding:8px 10px;margin-top:7px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:11px;font-weight:700;color:#fff;">[${p.maker}] ${p.product}</span>
-            <span style="font-size:10px;color:${isLow ? '#f87171' : '#9ca3af'};white-space:nowrap;">입고 ${p.total} · 소모 ${p.used} · <b style="color:${remColor};">남음 ${rem}캔</b></span>
+            <span style="font-size:12px;font-weight:700;color:#fff;">${kindTag}[${p.maker}] ${p.product}</span>
+            <span style="font-size:10.5px;color:${isLow ? '#f87171' : '#9ca3af'};white-space:nowrap;">입고 ${p.total} · 소모 ${p.used} · <b style="color:${remColor};">남음 ${rem}캔</b></span>
           </div>
-          <div style="display:flex;height:7px;background:#232838;border-radius:99px;overflow:hidden;margin:5px 0;">
+          <div style="display:flex;height:8px;background:#232838;border-radius:99px;overflow:hidden;margin:6px 0;">
             <div style="width:${usedPct}%;background:#f59e0b;" title="소모 ${usedPct}%"></div>
             <div style="width:${remPct}%;background:${remColor};" title="남음 ${remPct}%"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);">
             <span>소모 ${usedPct}% · 남음 ${remPct}%${isLow ? ' ⚠️ 부족' : ''}</span>
-            <div style="display:flex;gap:4px;">
-              <button class="g-btn minus" style="padding:2px 6px;font-size:10px;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
-              <button class="g-btn plus" style="padding:2px 6px;font-size:10px;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
-              <button class="g-btn" style="padding:2px 6px;font-size:10px;" onclick="delHullPaint(${i},${pi})">✕</button>
+            <div style="display:flex;gap:5px;">
+              <button class="g-btn minus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
+              <button class="g-btn plus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
+              <button class="g-btn" style="padding:3px 7px;font-size:11px;" onclick="delHullPaint(${i},${pi})">✕</button>
             </div>
           </div>
         </div>`;
@@ -1277,15 +1294,28 @@ function renderHulls() {
         <div class="steps" style="margin-top:0;">
           ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''}" onclick="toggleHullStep(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
         </div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #2c3142;">
-          <div style="font-size:11px;font-weight:800;color:#93c5fd;">🎨 도료 수량 · 소모량 (캔)</div>
-          ${paintRows || '<div style="font-size:10px;color:var(--muted);margin-top:4px;">등록된 도료가 없어요. 아래에서 추가해 보세요.</div>'}
-          <div style="display:grid;grid-template-columns:1fr 1.2fr 0.7fr 0.7fr auto;gap:4px;margin-top:7px;">
-            <input id="pMaker_${i}" type="text" placeholder="메이커" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 5px;font-size:11px;min-width:0;">
-            <input id="pProd_${i}" type="text" placeholder="제품명" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 5px;font-size:11px;min-width:0;">
-            <input id="pTotal_${i}" type="number" placeholder="입고" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 4px;font-size:11px;text-align:center;min-width:0;">
-            <input id="pUsed_${i}" type="number" placeholder="소모" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 4px;font-size:11px;text-align:center;min-width:0;">
-            <button class="g-btn plus" style="padding:4px 7px;font-size:11px;" onclick="addHullPaint(${i})">+추가</button>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #2c3142;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-size:12px;font-weight:800;color:#93c5fd;">🎨 도료 수량 · 소모량 (캔)</span>
+            <button class="g-btn" style="padding:4px 9px;font-size:11px;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="copyHullPaints(${i})">📋 노션 전달 복사</button>
+          </div>
+          ${paintRows || '<div style="font-size:11px;color:var(--muted);margin-top:6px;">등록된 도료가 없어요. 아래에서 추가해 보세요.</div>'}
+          <div style="background:#141720;border:1px solid #2c3142;border-radius:10px;padding:9px;margin-top:9px;">
+            <div style="display:grid;grid-template-columns:82px 1fr 1.2fr;gap:6px;">
+              <select id="pKind_${i}" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 5px;font-size:12px;">
+                <option value="주제">주제</option>
+                <option value="경화제">경화제</option>
+                <option value="신너">신너</option>
+                <option value="기타">기타</option>
+              </select>
+              <input id="pMaker_${i}" type="text" placeholder="메이커 (예: KCC)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;min-width:0;">
+              <input id="pProd_${i}" type="text" placeholder="제품명 (예: EH2350)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;min-width:0;">
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;">
+              <input id="pTotal_${i}" type="number" placeholder="입고 수량 (캔)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;text-align:center;min-width:0;">
+              <input id="pUsed_${i}" type="number" placeholder="소모 수량 (캔)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;text-align:center;min-width:0;">
+              <button class="g-btn plus" style="padding:7px 14px;font-size:12px;font-weight:800;" onclick="addHullPaint(${i})">+ 도료 추가</button>
+            </div>
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px;">
