@@ -1904,7 +1904,7 @@ function renderHulls() {
     }).join('') + `
       <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #2c3142;">
         <button onclick="renameHullGroup('${hullNo.replace(/'/g, "\\'")}')" style="background:none;border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;">✏️ 호선명 수정</button>
-        <button onclick="deleteHullGroup('${hullNo.replace(/'/g, "\\'")}')" style="background:none;border:1px solid rgba(248,113,113,0.45);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;">🗑️ 호선 전체 삭제</button>
+        <button onclick="deleteHullGroup('${hullNo.replace(/'/g, "\\'")}')" style="background:none;border:1px solid rgba(248,113,113,0.45);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;">🗑️ ${hullNo} 삭제</button>
       </div>
     </div>` : '';
 
