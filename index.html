@@ -1168,6 +1168,7 @@ const STAGE_DETAILS = [
 let openHullIdx = -1;
 let hullActiveStage = 0;
 let selectedStageIdx = -1;
+let hullCalMode = ''; // '' | 'prep' | 'paint'
 let hullCalYear = 2026;
 let hullCalMonth = 12;
 let hullCalDay = new Date().getDate();
@@ -1220,6 +1221,10 @@ function openHullStageDetail(hIdx, sIdx) {
   hullActiveStage = sIdx;
   renderHulls();
 }
+function toggleHullCalMode(mode) {
+  hullCalMode = (hullCalMode === mode) ? '' : mode;
+  renderHulls();
+}
 function shiftHullCalMonth(delta) {
   hullCalMonth += delta;
   if (hullCalMonth < 1) { hullCalYear--; hullCalMonth = 12; }
@@ -1234,32 +1239,51 @@ function selectHullCalDay(d) {
 function hullDateKey(d) {
   return `${hullCalYear}-${String(hullCalMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
-function ensureStageLog(h, sIdx, dKey) {
-  if (!h.stageLogs) h.stageLogs = {};
-  if (!h.stageLogs[sIdx]) h.stageLogs[sIdx] = {};
-  if (!h.stageLogs[sIdx][dKey]) h.stageLogs[sIdx][dKey] = { workers: [], note: '' };
-  return h.stageLogs[sIdx][dKey];
+function ensureCalLog(h, mode, dKey) {
+  if (!h.calLogs) h.calLogs = { prep: {}, paint: {} };
+  if (!h.calLogs[mode]) h.calLogs[mode] = {};
+  if (!h.calLogs[mode][dKey]) h.calLogs[mode][dKey] = { stages: [], workers: [], note: '' };
+  return h.calLogs[mode][dKey];
 }
-function toggleHullDayWorker(hIdx, sIdx, dKey, wName) {
+function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
   const hulls = loadHulls();
-  const log = ensureStageLog(hulls[hIdx], sIdx, dKey);
+  const log = ensureCalLog(hulls[hIdx], mode, dKey);
+  const idx = log.stages.indexOf(tag);
+  if (idx >= 0) log.stages.splice(idx, 1);
+  else log.stages.push(tag);
+  // 공정표 단계 체크와도 연동
+  const sIdx = STAGES.indexOf(tag);
+  if (sIdx >= 0 && log.stages.includes(tag)) hulls[hIdx].steps[sIdx] = true;
+  saveHulls(hulls);
+  renderHulls();
+}
+function toggleHullDayWorker(hIdx, mode, dKey, wName) {
+  const hulls = loadHulls();
+  const log = ensureCalLog(hulls[hIdx], mode, dKey);
   const idx = log.workers.indexOf(wName);
   if (idx >= 0) log.workers.splice(idx, 1);
   else log.workers.push(wName);
+  if (mode === 'prep' && log.workers.length > 0 && !log.stages.includes('전처리')) {
+    log.stages.push('전처리');
+    hulls[hIdx].steps[0] = true;
+  }
   if (log.workers.length > 0) hulls[hIdx].crew = log.workers.length;
   saveHulls(hulls);
   renderHulls();
 }
-function createHullDayWorker(hIdx, sIdx, dKey) {
+function createHullDayWorker(hIdx, mode, dKey) {
   const inp = document.getElementById(`newStageWorker_${hIdx}`);
   const name = (inp ? inp.value : '').trim();
   if (!name) return;
   const hulls = loadHulls();
-  const log = ensureStageLog(hulls[hIdx], sIdx, dKey);
+  const log = ensureCalLog(hulls[hIdx], mode, dKey);
   if (!log.workers.includes(name)) log.workers.push(name);
+  if (mode === 'prep' && !log.stages.includes('전처리')) {
+    log.stages.push('전처리');
+    hulls[hIdx].steps[0] = true;
+  }
   hulls[hIdx].crew = log.workers.length;
   saveHulls(hulls);
-  // 임금표 팀원 목록에도 없으면 자동 연동 추가
   try {
     const wd = loadWageData();
     const exists = (wd.me && wd.me.name.replace(' (본인)', '') === name) || wd.workers.some(w => w.name === name);
@@ -1271,10 +1295,14 @@ function createHullDayWorker(hIdx, sIdx, dKey) {
   } catch {}
   renderHulls();
 }
-function saveHullDayNote(hIdx, sIdx, dKey, val) {
+function saveHullDayNote(hIdx, mode, dKey, val) {
   const hulls = loadHulls();
-  const log = ensureStageLog(hulls[hIdx], sIdx, dKey);
+  const log = ensureCalLog(hulls[hIdx], mode, dKey);
   log.note = val;
+  if (mode === 'prep' && val.trim() && !log.stages.includes('전처리')) {
+    log.stages.push('전처리');
+    hulls[hIdx].steps[0] = true;
+  }
   saveHulls(hulls);
   renderHulls();
 }
@@ -1498,72 +1526,94 @@ function renderHulls() {
       const isStepDone = !!h.steps[hullActiveStage];
       const stChecks = h.stageChecks || {};
       const stMemo = (h.stageMemos && h.stageMemos[hullActiveStage]) || '';
-      const stageLogsForStep = (h.stageLogs && h.stageLogs[hullActiveStage]) || {};
-      const firstDow = new Date(hullCalYear, hullCalMonth - 1, 1).getDay();
-      const lastDate = new Date(hullCalYear, hullCalMonth, 0).getDate();
-      const calCells = [];
-      for (let b = 0; b < firstDow; b++) calCells.push(`<div></div>`);
-      for (let d = 1; d <= lastDate; d++) {
-        const dk = hullDateKey(d);
-        const rec = stageLogsForStep[dk];
-        const wCnt = rec && rec.workers ? rec.workers.length : 0;
-        const hasNote = rec && rec.note && rec.note.trim().length > 0;
-        const hasData = wCnt > 0 || hasNote;
-        const isSel = hullCalDay === d;
-        const bg = isSel ? 'rgba(96,165,250,0.22)' : (hasData ? 'rgba(52,211,153,0.14)' : '#181b24');
-        const brd = isSel ? '#60a5fa' : (hasData ? 'rgba(52,211,153,0.45)' : '#262b3a');
-        const badge = wCnt > 0 ? `${wCnt}명` : (hasNote ? '기록' : '');
-        calCells.push(`
-          <div onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 2px;text-align:center;cursor:pointer;min-height:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
-            <span style="font-size:12px;font-weight:700;color:${isSel ? '#93c5fd' : '#e5e7eb'};">${d}</span>
-            ${badge ? `<span style="font-size:9.5px;font-weight:800;color:#34d399;margin-top:1px;">${badge}</span>` : ''}
-          </div>`);
-      }
-      let dayEditorHtml = '';
-      if (hullCalDay) {
-        const dKey = hullDateKey(hullCalDay);
-        const rec = stageLogsForStep[dKey] || { workers: [], note: '' };
-        let wageNames = [];
-        try {
-          const wd = loadWageData();
-          if (wd.me && wd.me.name) wageNames.push(wd.me.name.replace(' (본인)', ''));
-          (wd.workers || []).forEach(w => { if (w.name && !wageNames.includes(w.name)) wageNames.push(w.name); });
-        } catch {}
-        (rec.workers || []).forEach(wn => { if (!wageNames.includes(wn)) wageNames.push(wn); });
-        dayEditorHtml = `
-          <div style="margin-top:8px;padding:9px 8px;background:#181b24;border:1px solid #32384c;border-radius:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <span style="font-size:13px;font-weight:800;color:#fbbf24;">📅 ${hullCalMonth}월 ${hullCalDay}일 · ${STAGES[hullActiveStage]} 작업 입력</span>
-              <span style="font-size:12px;color:#34d399;font-weight:700;">투입 ${(rec.workers || []).length}명</span>
-            </div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">👷 작업자 선택 (터치 시 배정/해제 · 임금표 연동)</div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">
-              ${wageNames.map(wn => {
-                const active = (rec.workers || []).includes(wn);
-                return `<button class="g-btn ${active ? 'plus' : ''}" style="padding:4px 9px;font-size:12px;" onclick="toggleHullDayWorker(${i},${hullActiveStage},'${dKey}','${wn.replace(/'/g, "\\'")}')">${active ? '✓ ' : '+ '}${wn}</button>`;
+
+      let calBoxHtml = '';
+      if (hullCalMode === 'prep' || hullCalMode === 'paint') {
+        const modeLogs = (h.calLogs && h.calLogs[hullCalMode]) || {};
+        const firstDow = new Date(hullCalYear, hullCalMonth - 1, 1).getDay();
+        const lastDate = new Date(hullCalYear, hullCalMonth, 0).getDate();
+        const calCells = [];
+        for (let b = 0; b < firstDow; b++) calCells.push(`<div></div>`);
+        for (let d = 1; d <= lastDate; d++) {
+          const dk = hullDateKey(d);
+          const rec = modeLogs[dk];
+          const stagesArr = (rec && rec.stages) || [];
+          const wCnt = (rec && rec.workers) ? rec.workers.length : 0;
+          const hasNote = rec && rec.note && rec.note.trim().length > 0;
+          const hasData = stagesArr.length > 0 || wCnt > 0 || hasNote;
+          const isSel = hullCalDay === d;
+          const bg = isSel ? 'rgba(96,165,250,0.22)' : (hasData ? 'rgba(52,211,153,0.14)' : '#181b24');
+          const brd = isSel ? '#60a5fa' : (hasData ? 'rgba(52,211,153,0.45)' : '#262b3a');
+          let badge = '';
+          if (stagesArr.length > 0) {
+            badge = stagesArr.slice(0, 2).join('·') + (stagesArr.length > 2 ? '+' : '');
+          } else if (wCnt > 0) {
+            badge = (hullCalMode === 'prep' ? '전처리 ' : '') + `${wCnt}명`;
+          } else if (hasNote) {
+            badge = '기록';
+          }
+          calCells.push(`
+            <div onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 1px;text-align:center;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+              <span style="font-size:12px;font-weight:700;color:${isSel ? '#93c5fd' : '#e5e7eb'};">${d}</span>
+              ${badge ? `<span style="font-size:9px;font-weight:800;color:${hullCalMode === 'prep' ? '#34d399' : '#fbbf24'};margin-top:2px;line-height:1.1;word-break:keep-all;">${badge}</span>` : ''}
+            </div>`);
+        }
+
+        let dayEditorHtml = '';
+        if (hullCalDay) {
+          const dKey = hullDateKey(hullCalDay);
+          const rec = modeLogs[dKey] || { stages: [], workers: [], note: '' };
+          let wageNames = [];
+          try {
+            const wd = loadWageData();
+            if (wd.me && wd.me.name) wageNames.push(wd.me.name.replace(' (본인)', ''));
+            (wd.workers || []).forEach(w => { if (w.name && !wageNames.includes(w.name)) wageNames.push(w.name); });
+          } catch {}
+          (rec.workers || []).forEach(wn => { if (!wageNames.includes(wn)) wageNames.push(wn); });
+          const paintStages = ['1st', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
+          const stageButtonsHtml = hullCalMode === 'paint' ? `
+            <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">🎨 이 날 작업한 도장 단계 선택 (달력에 표시)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
+              ${paintStages.map(st => {
+                const on = (rec.stages || []).includes(st);
+                return `<button class="g-btn ${on ? 'plus' : ''}" style="padding:4px 9px;font-size:12px;" onclick="toggleHullCalStageTag(${i},'paint','${dKey}','${st}')">${on ? '✓ ' : ''}${st}</button>`;
               }).join('')}
-            </div>
-            <div style="display:flex;gap:5px;margin-bottom:8px;">
-              <input id="newStageWorker_${i}" type="text" placeholder="새 작업자 이름 (임금표 연동)" style="flex:1;min-width:0;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:6px 8px;font-size:12.5px;">
-              <button class="g-btn plus" style="padding:6px 11px;font-size:12px;white-space:nowrap;" onclick="createHullDayWorker(${i},${hullActiveStage},'${dKey}')">+ 작업자 생성</button>
-            </div>
-            <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">✏️ 세부사항 · 작업 수정 입력</div>
-            <div style="display:flex;gap:5px;">
-              <input id="dayNote_${i}" type="text" value="${(rec.note || '').replace(/"/g, '&quot;')}" placeholder="작업 내용·수정 사항 입력 (예: 1차 터치업 완료)" onchange="saveHullDayNote(${i},${hullActiveStage},'${dKey}',this.value)" style="flex:1;min-width:0;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:7px 9px;font-size:13px;">
-              <button class="g-btn" style="padding:6px 11px;font-size:12px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="saveHullDayNote(${i},${hullActiveStage},'${dKey}',document.getElementById('dayNote_${i}').value)">저장</button>
-            </div>
-          </div>`;
-      }
-      const stageDetailBox = `
-        <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
-            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
-          </div>
-          <div style="margin-top:9px;padding-top:8px;border-top:1px dashed #262b3a;">
+            </div>` : `
+            <div style="margin-bottom:8px;">
+              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✓ 전처리 작업일 기록됨' : '⬜ 전처리 작업일 체크'}</button>
+            </div>`;
+
+          dayEditorHtml = `
+            <div style="margin-top:8px;padding:9px 8px;background:#181b24;border:1px solid #32384c;border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:800;color:#fbbf24;">📅 ${hullCalMonth}월 ${hullCalDay}일 · ${hullCalMode === 'prep' ? '전처리' : '도장'} 작업 입력</span>
+                <span style="font-size:12px;color:#34d399;font-weight:700;">투입 ${(rec.workers || []).length}명</span>
+              </div>
+              ${stageButtonsHtml}
+              <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">👷 작업자 선택 (임금표 연동)</div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">
+                ${wageNames.map(wn => {
+                  const active = (rec.workers || []).includes(wn);
+                  return `<button class="g-btn ${active ? 'plus' : ''}" style="padding:4px 9px;font-size:12px;" onclick="toggleHullDayWorker(${i},'${hullCalMode}','${dKey}','${wn.replace(/'/g, "\\'")}')">${active ? '✓ ' : '+ '}${wn}</button>`;
+                }).join('')}
+              </div>
+              <div style="display:flex;gap:5px;margin-bottom:8px;">
+                <input id="newStageWorker_${i}" type="text" placeholder="새 작업자 이름 (임금표 연동)" style="flex:1;min-width:0;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:6px 8px;font-size:12.5px;">
+                <button class="g-btn plus" style="padding:6px 11px;font-size:12px;white-space:nowrap;" onclick="createHullDayWorker(${i},'${hullCalMode}','${dKey}')">+ 작업자 생성</button>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">✏️ 세부사항 · 작업 수정 입력</div>
+              <div style="display:flex;gap:5px;">
+                <input id="dayNote_${i}" type="text" value="${(rec.note || '').replace(/"/g, '&quot;')}" placeholder="작업 내용·수정 사항 입력" onchange="saveHullDayNote(${i},'${hullCalMode}','${dKey}',this.value)" style="flex:1;min-width:0;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:7px;padding:7px 9px;font-size:13px;">
+                <button class="g-btn" style="padding:6px 11px;font-size:12px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="saveHullDayNote(${i},'${hullCalMode}','${dKey}',document.getElementById('dayNote_${i}').value)">저장</button>
+              </div>
+            </div>`;
+        }
+
+        calBoxHtml = `
+          <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
               <button class="g-btn" style="padding:3px 9px;font-size:12px;" onclick="shiftHullCalMonth(-1)">◀</button>
-              <span style="font-size:13px;font-weight:800;color:#fff;">📅 ${hullCalYear}년 ${hullCalMonth}월 (${STAGES[hullActiveStage]})</span>
+              <span style="font-size:13.5px;font-weight:800;color:#fff;">${hullCalMode === 'prep' ? '📅 전처리 달력' : '🎨 도장 달력 (1st~final)'} · ${hullCalYear}.${hullCalMonth}</span>
               <button class="g-btn" style="padding:3px 9px;font-size:12px;" onclick="shiftHullCalMonth(1)">▶</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:10.5px;color:var(--muted);margin-bottom:4px;">
@@ -1573,8 +1623,16 @@ function renderHulls() {
               ${calCells.join('')}
             </div>
             ${dayEditorHtml}
+          </div>`;
+      }
+
+      const stageDetailBox = `
+        <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
+            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
           </div>
-          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #262b3a;display:flex;flex-direction:column;gap:6px;">
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${activeDet.items.map((txt, itemIdx) => {
               const checked = !!stChecks[`${hullActiveStage}_${itemIdx}`];
               return `<label style="display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.4;color:${checked ? '#34d399' : '#e5e7eb'};cursor:pointer;">
@@ -1587,7 +1645,12 @@ function renderHulls() {
         </div>`;
       const editor = (openHullIdx === i) ? `
         <div class="hull-editor">
-          <div class="steps" style="margin-top:0;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+            <button class="g-btn ${hullCalMode === 'prep' ? 'plus' : ''}" style="padding:8px 6px;font-size:13px;font-weight:800;" onclick="toggleHullCalMode('prep')">📅 전처리 달력 ${hullCalMode === 'prep' ? '▲' : '▼'}</button>
+            <button class="g-btn ${hullCalMode === 'paint' ? 'plus' : ''}" style="padding:8px 6px;font-size:13px;font-weight:800;" onclick="toggleHullCalMode('paint')">🎨 도장 달력 ${hullCalMode === 'paint' ? '▲' : '▼'}</button>
+          </div>
+          ${calBoxHtml}
+          <div class="steps" style="margin-top:8px;">
             ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
           </div>
           ${stageDetailBox}
