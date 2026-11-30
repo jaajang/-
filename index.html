@@ -1719,10 +1719,7 @@ function renderHulls() {
               badge = '전처리✓';
             } else {
               badge = stagesArr.slice(0, 2).join('·') + (stagesArr.length > 2 ? '+' : '');
-              if (rec && rec.done) badge += '✓';
             }
-          } else if (rec && rec.done) {
-            badge = '완료✓';
           } else if (wCnt > 0) {
             badge = (hullCalMode === 'prep' ? '전처리 ' : '') + `${wCnt}명`;
           } else if (hasNote) {
@@ -1748,18 +1745,15 @@ function renderHulls() {
           (rec.workers || []).forEach(wn => { if (!wageNames.includes(wn)) wageNames.push(wn); });
           const paintStages = ['1st sp', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
           const stageButtonsHtml = hullCalMode === 'paint' ? `
-            <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">🎨 이 날 작업한 도장 단계 선택 (달력에 표시)</div>
+            <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">🎨 이 날 작업한 도장 단계 선택 (누르면 바로 달력·진행률 연동)</div>
             <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
               ${paintStages.map(st => {
                 const on = (rec.stages || []).includes(st);
-                return `<button class="g-btn ${on ? 'plus' : ''}" style="padding:4px 9px;font-size:12px;" onclick="toggleHullCalStageTag(${i},'paint','${dKey}','${st}')">${on ? '✓ ' : ''}${st}</button>`;
+                return `<button class="g-btn ${on ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;${on ? 'border:1.5px solid #34d399;' : ''}" onclick="toggleHullCalStageTag(${i},'paint','${dKey}','${st}')">${on ? '✓ ' : ''}${st}</button>`;
               }).join('')}
-            </div>
-            <div style="margin-bottom:8px;">
-              <button class="g-btn ${rec.done ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${rec.done ? '' : 'color:#ffffff;'}" onclick="toggleHullCalDone(${i},'paint','${dKey}')">${rec.done ? '✅ 도장 검사 완료됨 (달력 표시)' : '🟥 도장 검사 완료 체크'}</button>
             </div>` : `
             <div style="margin-bottom:8px;">
-              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${(rec.stages || []).includes('전처리') ? '' : 'color:#ffffff;'}" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
+              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${(rec.stages || []).includes('전처리') ? 'border:1.5px solid #34d399;' : 'color:#ffffff;'}" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
             </div>`;
 
           dayEditorHtml = `
@@ -1810,7 +1804,7 @@ function renderHulls() {
         <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
-            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;${isStepDone ? '' : 'color:#ffffff;'}" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? `✅ ${STAGES[hullActiveStage]} 완료됨` : `🟥 ${STAGES[hullActiveStage]} 완료 체크`}</button>
+            <span style="font-size:12px;font-weight:700;color:${isStepDone ? '#34d399' : 'var(--muted)'};">${isStepDone ? '✅ 완료' : '진행중'}</span>
           </div>
           <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${activeDet.items.map((txt, itemIdx) => {
