@@ -1,34 +1,29 @@
 #!/bin/sh
-# 저장소(jaajang/pickle-secretary-room)가 만들어진 뒤 한 번 실행하면
-# 푸시 -> GitHub Pages 활성화 -> 공개 URL 확인까지 끝낸다.
+# 비서실 페이지 갱신 배포 스크립트
+# 사용법: downloads/bongcheol_secretary_room.html 을 고친 뒤 이 파일을 실행한다.
+#   1) index.html 로 복사 -> main 브랜치 커밋/푸시 -> gh-pages 브랜치로 반영/푸시
+#   2) 실제 주소가 HTTP 200 인지 확인
 set -e
-REPO="jaajang/pickle-secretary-room"
-URL="https://jaajang.github.io/pickle-secretary-room/"
+REPO="jaajang/-"
+URL="https://jaajang.github.io/-/"
+GIT="git -c user.name=jaajang -c user.email=jaajang@users.noreply.github.com"
 cd "$(dirname "$0")"
 
-echo "1) push"
-git push -u origin main
+cp ../../downloads/bongcheol_secretary_room.html index.html
 
-echo "2) pages"
-if gh api "repos/$REPO/pages" >/dev/null 2>&1; then
-  echo "   already enabled"
-else
-  printf '{"source":{"branch":"main","path":"/"}}' | gh api -X POST "repos/$REPO/pages" --input - >/dev/null
-  echo "   created"
-fi
-gh api "repos/$REPO/pages" --jq '{html_url: .html_url, status: .status, branch: .source.branch, path: .source.path, https_certified: .https_certified}'
+git checkout main
+$GIT add -A
+$GIT commit -m "비서실 페이지 갱신 $(date +%F)" || echo "main: 변경 없음"
+git push origin main
 
-echo "3) wait for URL ($URL)"
-i=0
-while [ "$i" -lt 40 ]; do
-  code=$(curl -s -o /tmp/pages_body.html -w '%{http_code}' "$URL" || true)
-  echo "   try $i -> HTTP $code"
-  if [ "$code" = "200" ]; then
-    echo "   LIVE: $URL"
-    exit 0
-  fi
-  i=$((i + 1))
-  sleep 15
-done
-echo "   still not 200; check gh api repos/$REPO/pages and the Actions tab"
-exit 1
+git checkout gh-pages
+git checkout main -- index.html .nojekyll
+$GIT add -A
+$GIT commit -m "배포 $(date +%F)" || echo "gh-pages: 변경 없음"
+git push origin gh-pages
+git checkout main
+
+echo -n "$URL -> HTTP "
+code=$(curl -s -o /dev/null -w '%{http_code}' "$URL")
+echo "$code"
+[ "$code" = "200" ]
