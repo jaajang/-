@@ -1695,13 +1695,13 @@ function renderHulls() {
     const avgPct = Math.round(items.reduce((s, it) => s + Math.round((it.h.steps.filter(Boolean).length / 8) * 100), 0) / items.length);
     const hasErr = items.some(it => !checkHullOrder(it.h.steps));
     const grpColor = hasErr ? 'var(--red)' : (avgPct === 100 ? 'var(--green)' : (avgPct > 0 ? 'var(--accent)' : 'var(--muted)'));
-    const grpIcon = hasErr ? '⚠️ 순서오류' : `${avgPct}% ✅`;
+    const grpIcon = hasErr ? '⚠️ 순서오류' : `${avgPct}%`;
 
     const zonesHtml = isGrpOpen ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #32384c;display:flex;flex-direction:column;gap:8px;">` + items.map(({ h, i, zoneName }) => {
       const done = h.steps.filter(Boolean).length;
       const pct = Math.round((done / 8) * 100);
       const ok = checkHullOrder(h.steps);
-      const statusText = ok ? `${pct}% ✅` : `${pct}% ⚠️ 순서오류`;
+      const statusText = ok ? `${pct}%` : `${pct}% ⚠️ 순서오류`;
       const statusColor = !ok ? 'var(--red)' : (pct === 100 ? 'var(--green)' : (pct > 0 ? 'var(--accent)' : 'var(--muted)'));
       const paints = h.paints || [];
       const paintBadge = paints.length
@@ -1994,7 +1994,7 @@ function renderHulls() {
             stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 23 23)"/>
           <text x="23" y="26.5" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">${avgPct}%</text>
         </svg>
-        <span style="font-size:13px;font-weight:700;color:${grpColor};">${hasErr ? '⚠️' : '✅'}</span>
+        ${hasErr ? `<span style="font-size:13px;font-weight:700;color:${grpColor};">⚠️</span>` : ''}
       </div>`;
 
     return `
