@@ -1664,10 +1664,10 @@ function renderHulls() {
               }).join('')}
             </div>
             <div style="margin-bottom:8px;">
-              <button class="g-btn ${rec.done ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalDone(${i},'paint','${dKey}')">${rec.done ? '✓ 도장 검사 완료됨 (달력 표시)' : '⬜ 도장 검사 완료 체크'}</button>
+              <button class="g-btn ${rec.done ? 'plus' : 'minus'}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalDone(${i},'paint','${dKey}')">${rec.done ? '✅ 도장 검사 완료됨 (달력 표시)' : '🟥 도장 검사 완료 체크'}</button>
             </div>` : `
             <div style="margin-bottom:8px;">
-              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✓ 전처리 검사 완료 (도장 1st sp 연동)' : '⬜ 전처리 검사 완료'}</button>
+              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : 'minus'}" style="padding:5px 11px;font-size:12.5px;" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
             </div>`;
 
           dayEditorHtml = `
@@ -1717,7 +1717,7 @@ function renderHulls() {
         <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span style="font-size:14px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
-            <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
+            <button class="g-btn ${isStepDone ? 'plus' : 'minus'}" style="padding:5px 10px;font-size:12.5px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✅ 완료됨 (해제)' : '🟥 완료 체크'}</button>
           </div>
           <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
             ${activeDet.items.map((txt, itemIdx) => {
