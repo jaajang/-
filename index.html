@@ -1275,17 +1275,19 @@ function fmtWon(n) {
 function calcNet(gross) {
   return applyTax33 ? Math.round(gross * 0.967) : Math.round(gross);
 }
-function getObjTotalGongsu(obj) {
-  const dayKeys = Object.keys(obj.days || {});
-  if (dayKeys.length > 0) {
-    let sum = 0;
-    for (const k of dayKeys) {
-      const v = obj.days[k];
-      if (v && v !== 'absent') sum += (parseFloat(v.g || 0));
+function getObjStats(obj) {
+  const days = obj.days || {};
+  let gongsu = 0, workDays = 0, absentDays = 0;
+  for (const k of Object.keys(days)) {
+    const v = days[k];
+    if (v === 'absent') {
+      absentDays++;
+    } else if (v && v.g > 0) {
+      workDays++;
+      gongsu += parseFloat(v.g || 0);
     }
-    return Math.round(sum * 100) / 100;
   }
-  return obj.gongsu || 0;
+  return { gongsu: Math.round(gongsu * 100) / 100, workDays, absentDays };
 }
 function shiftWageMonth(delta) {
   wageMonth += delta;
@@ -1305,17 +1307,15 @@ function addGongsu(target, idx, delta) {
   const d = loadWageData();
   const obj = (target === 'me') ? d.me : d.workers[idx];
   if (!obj) return;
-  if (Object.keys(obj.days || {}).length > 0) {
-    // 달력 기록이 있을 때는 오늘 날짜에 바로 반영
-    const today = new Date();
-    const day = (today.getFullYear() === wageYear && today.getMonth() + 1 === wageMonth) ? today.getDate() : 1;
-    const prev = (obj.days[day] && obj.days[day] !== 'absent') ? parseFloat(obj.days[day].g || 0) : 0;
-    const next = Math.max(0, Math.round((prev + delta) * 100) / 100);
-    if (next === 0) delete obj.days[day];
-    else obj.days[day] = { g: next, ot: 0 };
-  } else {
-    obj.gongsu = Math.max(0, Math.round(((obj.gongsu || 0) + delta) * 10) / 10);
-  }
+  if (!obj.days) obj.days = {};
+  const today = new Date();
+  const day = (openDayNum && openCalKey === (target === 'me' ? 'me' : `w_${idx}`))
+    ? openDayNum
+    : ((today.getFullYear() === wageYear && today.getMonth() + 1 === wageMonth) ? today.getDate() : 1);
+  const prev = (obj.days[day] && obj.days[day] !== 'absent') ? parseFloat(obj.days[day].g || 0) : 0;
+  const next = Math.max(0, Math.round((prev + delta) * 100) / 100);
+  if (next === 0) delete obj.days[day];
+  else obj.days[day] = { g: next, ot: 0 };
   saveWageData(d);
   renderWage();
 }
@@ -1429,20 +1429,20 @@ function copyWageText(target, idx) {
   const d = loadWageData();
   const obj = (target === 'me') ? d.me : d.workers[idx];
   if (!obj) return;
-  const gTotal = getObjTotalGongsu(obj);
-  const gross = obj.rate * gTotal;
+  const st = getObjStats(obj);
+  const gross = obj.rate * st.gongsu;
   const net = calcNet(gross);
-  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 누적 공수: ${gTotal}공수\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
+  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 출근 ${st.workDays}일 / 결근 ${st.absentDays}일 (누적 ${st.gongsu}공수)\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
   if (navigator.clipboard) navigator.clipboard.writeText(txt);
   alert('복사됐어요!\n\n' + txt);
 }
 function renderWage() {
   const d = loadWageData();
   document.getElementById('wageMonthLabel').textContent = `${wageYear}년 ${wageMonth}월`;
-  const meG = getObjTotalGongsu(d.me);
-  const meGross = d.me.rate * meG;
+  const meSt = getObjStats(d.me);
+  const meGross = d.me.rate * meSt.gongsu;
   const meNet = calcNet(meGross);
-  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * getObjTotalGongsu(w), 0);
+  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * getObjStats(w).gongsu, 0);
   const wNetTotal = calcNet(wGrossTotal);
 
   document.getElementById('wageTotalSummary').innerHTML =
@@ -1451,7 +1451,7 @@ function renderWage() {
   document.getElementById('myWageCard').innerHTML = `
     <div class="info-head" style="margin-bottom:6px;">
       <div class="info-title" style="color:#fff;">👑 대표님 (본인)</div>
-      <span class="pill pink">${meG}공수</span>
+      <span class="pill pink">출근 ${meSt.workDays}일${meSt.absentDays ? ` · 결근 ${meSt.absentDays}일` : ''} · ${meSt.gongsu}공수</span>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
       <span>일당 <input type="number" value="${d.me.rate}" style="width:92px;background:#11131a;border:1px solid rgba(244,114,182,0.5);color:#fff;border-radius:7px;padding:4px 6px;text-align:right;font-weight:700;" onchange="setRate('me',0,this.value)"> 원</span>
@@ -1474,14 +1474,14 @@ function renderWage() {
   `;
 
   document.getElementById('workerWageList').innerHTML = d.workers.map((w, i) => {
-    const wG = getObjTotalGongsu(w);
-    const gross = w.rate * wG;
+    const wSt = getObjStats(w);
+    const gross = w.rate * wSt.gongsu;
     const net = calcNet(gross);
     const key = `w_${i}`;
     return `
       <div class="worker-box">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:800; font-size:13px;">${w.name} <span style="color:var(--accent);font-size:11px;">(${wG}공수)</span></span>
+          <span style="font-weight:800; font-size:13px;">${w.name} <span style="color:var(--accent);font-size:11px;">(출근 ${wSt.workDays}일${wSt.absentDays ? ` · 결근 ${wSt.absentDays}일` : ''} · ${wSt.gongsu}공수)</span></span>
           <span style="font-weight:800; font-size:14px; color:var(--green);">${fmtWon(net)}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-size:11px; color:var(--muted);">
