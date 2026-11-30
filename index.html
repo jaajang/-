@@ -1279,17 +1279,28 @@ function calcNet(gross) {
 }
 function getObjStats(obj) {
   const days = obj.days || {};
-  let gongsu = 0, workDays = 0, absentDays = 0;
+  let gongsu = 0, workDays = 0, absentDays = 0, otHours = 0;
   for (const k of Object.keys(days)) {
     const v = days[k];
     if (v === 'absent') {
       absentDays++;
     } else if (v && v.g > 0) {
       workDays++;
-      gongsu += parseFloat(v.g || 0);
+      const g = parseFloat(v.g || 0);
+      gongsu += g;
+      if (v.ot && parseFloat(v.ot) > 0) {
+        otHours += parseFloat(v.ot);
+      } else if (g > 1) {
+        otHours += (g - 1) * 8 / 1.5;
+      }
     }
   }
-  return { gongsu: Math.round(gongsu * 100) / 100, workDays, absentDays };
+  return {
+    gongsu: Math.round(gongsu * 100) / 100,
+    workDays,
+    absentDays,
+    otHours: Math.round(otHours * 10) / 10
+  };
 }
 function shiftWageMonth(delta) {
   wageMonth += delta;
@@ -1434,7 +1445,7 @@ function copyWageText(target, idx) {
   const st = getObjStats(obj);
   const gross = obj.rate * st.gongsu;
   const net = calcNet(gross);
-  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 출근 ${st.workDays}일 / 결근 ${st.absentDays}일 (누적 ${st.gongsu}공수)\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
+  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 출근 ${st.workDays}일 / 결근 ${st.absentDays}일 (잔업 ${st.otHours}시간)\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
   if (navigator.clipboard) navigator.clipboard.writeText(txt);
   alert('복사됐어요!\n\n' + txt);
 }
