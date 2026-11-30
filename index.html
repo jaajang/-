@@ -307,9 +307,8 @@
     background: #11131a; border: 1px solid #2c3142; font-size: 12px; color: #d1d5db; line-height: 1.45;
   }
   .hull-editor {
-    margin-top: 8px; padding: 10px; border-radius: 10px;
-    background: #11131a; border: 2px solid #facc15;
-    box-shadow: 0 0 12px rgba(250, 204, 21, 0.22);
+    margin-top: 8px; padding: 8px 4px 4px; border-radius: 0;
+    background: transparent; border: none; border-top: 1px dashed #2c3142;
   }
 
   .upload-btn {
@@ -1390,7 +1389,7 @@ function renderHulls() {
     const grpColor = hasErr ? 'var(--red)' : (avgPct === 100 ? 'var(--green)' : (avgPct > 0 ? 'var(--accent)' : 'var(--muted)'));
     const grpIcon = hasErr ? '⚠️ 순서오류' : `${avgPct}% ✅`;
 
-    const zonesHtml = isGrpOpen ? `<div style="margin-top:8px;padding-left:8px;border-left:2px solid #38bdf8;display:flex;flex-direction:column;gap:8px;">` + items.map(({ h, i, zoneName }) => {
+    const zonesHtml = isGrpOpen ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #32384c;display:flex;flex-direction:column;gap:8px;">` + items.map(({ h, i, zoneName }) => {
       const done = h.steps.filter(Boolean).length;
       const pct = Math.round((done / 8) * 100);
       const ok = checkHullOrder(h.steps);
@@ -1516,7 +1515,7 @@ function renderHulls() {
     }).join('') + `</div>` : '';
 
     return `
-      <div class="prog-item" style="background:#161a24;border:1px solid ${isGrpOpen ? '#38bdf8' : '#262b3a'};border-radius:10px;padding:9px 10px;margin-top:8px;">
+      <div class="prog-item" style="background:#161a24;border:${isGrpOpen ? '2px solid #facc15;box-shadow:0 0 12px rgba(250,204,21,0.22)' : '1px solid #262b3a'};border-radius:10px;padding:9px 10px;margin-top:8px;">
         <div class="prog-top" style="cursor:pointer;align-items:center;gap:8px;" onclick="toggleHullGroup('${hullNo.replace(/'/g, "\\'")}')">
           <span style="font-size:13px;font-weight:800;color:#fff;">🚢 ${hullNo} <span style="font-size:11px;font-weight:600;color:var(--muted);">(${items.length}개 구역)</span> ${isGrpOpen ? '▲' : '▼'}</span>
           <span style="color:${grpColor};font-weight:700;white-space:nowrap;">${grpIcon}</span>
