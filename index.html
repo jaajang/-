@@ -1156,7 +1156,18 @@ const DEFAULT_HULLS = [
   { name: '8003 · Fore Peak', crew: 3, steps: [true,false,false,false,false,false,false,false], paints: [{ maker: '요툰', product: 'Jotamastic 90', total: 15, used: 4 }] },
   { name: '8002 · PE-21', crew: 4, steps: [false,false,false,false,false,false,false,false], paints: [{ maker: '인터내셔널', product: 'Intershield 300', total: 25, used: 0 }] }
 ];
+const STAGE_DETAILS = [
+  { title: '1. 전처리 세부사항', items: ['소지·그라인딩 (엣지 R2mm 이상)', '블라스팅 Sa 2½ (이물·흑피 제거)', '조도 30~75µm · 염분 50mg/m² 이하', '먼지 등급 1 · 유분 없음 확인'] },
+  { title: '2. 1st (초벌) 세부사항', items: ['기온 5~40℃ · RH 85% 이하', '철판온도 이슬점 +3℃ 이상', '배합비·가사시간 준수', '스트라이프 코트 선행 도장'] },
+  { title: '3. T/up (터치업) 세부사항', items: ['용접부·버트·손상부 파워/브러시 보수', '면적 2% 이하 St 3 / 초과 시 Sa 2½', '주변 건전 도막 겹침부 페이더링'] },
+  { title: '4. 2nd (중도) 세부사항', items: ['1st 재도장 간격(최소/최대) 준수', '이물·블러싱·핀홀 사전 제거', '환경조건(이슬점 +3℃ · RH 85% 이하)'] },
+  { title: '5. 3rd (상도) 세부사항', items: ['2nd 재도장 간격 및 표면 청결 확인', '사양서 기준 색상·희석비 확인', '음영·모서리 도막 누락 점검'] },
+  { title: '6. DFT (도막측정) 세부사항', items: ['90/10 규칙 (90% 이상 NDFT 이상)', '최소 10% 구간 0.9×NDFT 이상', '평면 5m²당 1회 · 경계 2~3m 간격'] },
+  { title: '7. 족철 (족장철거) 세부사항', items: ['중간/최종 검수 완료 여부 확인', '족장·방폭 철거 시 도막 손상 주의', '철거 후 손상부 즉시 보수 체크'] },
+  { title: '8. final (최종검사) 세부사항', items: ['도장감리·QA·선주감독관 입회 검수', '총 DFT 및 보수부 최종 합격', '맨홀 체결 및 인계 완료'] }
+];
 let openHullIdx = -1;
+let hullActiveStage = 0;
 let selectedStageIdx = -1;
 
 function loadHulls() {
@@ -1186,16 +1197,25 @@ function selectStage(idx) {
   chips.forEach((el, i) => el.classList.toggle('selected', i === selectedStageIdx));
   const guide = document.getElementById('stageGuide');
   if (selectedStageIdx === -1) {
-    guide.innerHTML = '위 단계를 누르면 핵심 검사 기준을 바로 보여드려요.';
+    guide.innerHTML = '위 단계를 누르면 호선별 완료·남은 구역 현황과 기준을 바로 보여드려요.';
   } else {
     const hulls = loadHulls();
-    const matched = hulls.filter(h => h.steps[selectedStageIdx]).map(h => h.name);
+    const doneList = hulls.filter(h => h.steps[selectedStageIdx]).map(h => h.name);
+    const remList = hulls.filter(h => !h.steps[selectedStageIdx]).map(h => h.name);
     guide.innerHTML = STAGE_GUIDES[selectedStageIdx] +
-      `<div style="margin-top:5px;color:#93c5fd;">완료 호선: ${matched.length ? matched.join(', ') : '없음'}</div>`;
+      `<div style="margin-top:7px;padding-top:6px;border-top:1px dashed #2c3142;line-height:1.55;">
+        <div style="color:#34d399;">✅ 완료 (${doneList.length}): ${doneList.length ? doneList.join(', ') : '없음'}</div>
+        <div style="color:#fbbf24;">⏳ 남은 구역 (${remList.length}): ${remList.length ? remList.join(', ') : '모두 완료'}</div>
+      </div>`;
   }
 }
 function toggleHullEditor(idx) {
   openHullIdx = (openHullIdx === idx) ? -1 : idx;
+  if (openHullIdx !== -1) hullActiveStage = 0;
+  renderHulls();
+}
+function openHullStageDetail(hIdx, sIdx) {
+  hullActiveStage = sIdx;
   renderHulls();
 }
 function toggleHullStep(hIdx, sIdx) {
@@ -1203,7 +1223,25 @@ function toggleHullStep(hIdx, sIdx) {
   hulls[hIdx].steps[sIdx] = !hulls[hIdx].steps[sIdx];
   saveHulls(hulls);
   renderHulls();
-  if (selectedStageIdx !== -1) selectStage(selectedStageIdx);
+  if (selectedStageIdx !== -1) {
+    const cur = selectedStageIdx;
+    selectedStageIdx = -1;
+    selectStage(cur);
+  }
+}
+function toggleHullStageCheckItem(hIdx, sIdx, itemIdx) {
+  const hulls = loadHulls();
+  if (!hulls[hIdx].stageChecks) hulls[hIdx].stageChecks = {};
+  const k = `${sIdx}_${itemIdx}`;
+  hulls[hIdx].stageChecks[k] = !hulls[hIdx].stageChecks[k];
+  saveHulls(hulls);
+  renderHulls();
+}
+function saveHullStageMemo(hIdx, sIdx, val) {
+  const hulls = loadHulls();
+  if (!hulls[hIdx].stageMemos) hulls[hIdx].stageMemos = {};
+  hulls[hIdx].stageMemos[sIdx] = val;
+  saveHulls(hulls);
 }
 function updateHullCrew(hIdx, val) {
   const hulls = loadHulls();
@@ -1370,11 +1408,33 @@ function renderHulls() {
           </div>
         </div>`;
     }).join('');
+    const activeDet = STAGE_DETAILS[hullActiveStage] || STAGE_DETAILS[0];
+    const isStepDone = !!h.steps[hullActiveStage];
+    const stChecks = h.stageChecks || {};
+    const stMemo = (h.stageMemos && h.stageMemos[hullActiveStage]) || '';
+    const stageDetailBox = `
+      <div style="background:#141720;border:1px solid #38bdf8;border-radius:9px;padding:8px 10px;margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <span style="font-size:11.5px;font-weight:800;color:#93c5fd;">📌 ${activeDet.title}</span>
+          <button class="g-btn ${isStepDone ? 'plus' : ''}" style="padding:3px 9px;font-size:11px;white-space:nowrap;" onclick="toggleHullStep(${i}, ${hullActiveStage})">${isStepDone ? '✓ 완료됨 (해제)' : '⬜ 완료 체크'}</button>
+        </div>
+        <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;">
+          ${activeDet.items.map((txt, itemIdx) => {
+            const checked = !!stChecks[`${hullActiveStage}_${itemIdx}`];
+            return `<label style="display:flex;align-items:center;gap:6px;font-size:11px;color:${checked ? '#34d399' : '#d1d5db'};cursor:pointer;">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleHullStageCheckItem(${i},${hullActiveStage},${itemIdx})">
+              <span style="${checked ? 'text-decoration:line-through;opacity:0.85;' : ''}">${txt}</span>
+            </label>`;
+          }).join('')}
+        </div>
+        <input type="text" value="${stMemo.replace(/"/g, '&quot;')}" placeholder="이 단계 현장 메모 (예: Sa 2½ 합격, 블라스팅 완료)" onchange="saveHullStageMemo(${i},${hullActiveStage},this.value)" style="width:100%;margin-top:7px;background:#181b24;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:5px 8px;font-size:11px;">
+      </div>`;
     const editor = (openHullIdx === i) ? `
       <div class="hull-editor">
         <div class="steps" style="margin-top:0;">
-          ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''}" onclick="toggleHullStep(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
+          ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
         </div>
+        ${stageDetailBox}
         <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #2c3142;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <span style="font-size:12px;font-weight:800;color:#93c5fd;">🎨 도료 수량 · 소모량 (캔)</span>
