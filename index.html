@@ -1365,6 +1365,9 @@ function addWorker() {
 }
 function delWorker(idx) {
   const d = loadWageData();
+  const target = d.workers[idx];
+  if (!target) return;
+  if (!confirm(`'${target.name}' 님을 명단에서 삭제할까요?`)) return;
   d.workers.splice(idx, 1);
   if (openCalKey === `w_${idx}`) openCalKey = null;
   saveWageData(d);
@@ -1440,11 +1443,16 @@ function buildCalHtml(key, obj) {
       </div>
     </div>` : '<div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center;">날짜를 누르면 1.0 정상 · 잔업시간 · 휴무를 찍을 수 있어요</div>';
 
+  const delBtn = key.startsWith('w_')
+    ? `<div style="margin-top:10px; padding-top:8px; border-top:1px dashed #2c3142; text-align:right;"><button class="g-btn minus" onclick="delWorker(${key.split('_')[1]})">팀원 삭제</button></div>`
+    : '';
+
   return `
     <div class="cal-wrap">
       <div class="cal-head"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
       <div class="cal-grid">${cells}</div>
       ${picker}
+      ${delBtn}
     </div>`;
 }
 function copyWageText(target, idx) {
@@ -1521,7 +1529,6 @@ function renderWage() {
           <button class="g-btn plus" onclick="addGongsu('w',${i},0.5)">+0.5</button>
           <button class="g-btn minus" onclick="addGongsu('w',${i},-0.5)">-0.5</button>
           <button class="g-btn" onclick="copyWageText('w',${i})">복사</button>
-          <button class="g-btn minus" onclick="delWorker(${i})" style="margin-left:auto;">삭제</button>
         </div>
         <div style="margin-top:6px;">
           <button class="g-btn" style="width:100%; border-color:rgba(56,189,248,0.45); color:#93c5fd;" onclick="toggleCal('${key}')">📅 달력 ${openCalKey === key ? '닫기 ▲' : '열기 ▼'}</button>
