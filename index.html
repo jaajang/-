@@ -388,6 +388,35 @@
   }
   .worker-box:last-child { border-bottom: none; }
 
+  /* 공수 달력 */
+  .cal-wrap {
+    margin-top: 10px; padding: 10px; border-radius: 12px;
+    background: #11131a; border: 1px solid #2c3142;
+  }
+  .cal-head {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+    text-align: center; font-size: 10px; color: var(--muted); margin-bottom: 4px;
+  }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px;
+  }
+  .cal-day {
+    background: #181b24; border: 1px solid #262a38; border-radius: 7px;
+    padding: 4px 2px; text-align: center; cursor: pointer; min-height: 38px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+  }
+  .cal-day.active-edit { border-color: var(--accent); background: #1e293b; }
+  .cal-day.worked { border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.08); }
+  .cal-day.absent { border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.06); }
+  .cal-num { font-size: 11px; font-weight: 700; color: #d1d5db; }
+  .cal-day.absent .cal-num { text-decoration: line-through; color: var(--red); opacity: 0.85; }
+  .cal-val { font-size: 9px; font-weight: 800; color: var(--green); margin-top: 1px; }
+  .cal-day.absent .cal-val { color: var(--red); text-decoration: line-through; }
+  .cal-picker {
+    margin-top: 8px; padding: 9px; border-radius: 9px;
+    background: #181b24; border: 1px solid #353c52;
+  }
+
   .footer {
     margin-top: 18px;
     text-align: center;
@@ -401,7 +430,7 @@
   <div class="header">
     <div class="title-box">
       <h1>🏢 대표님 비서실</h1>
-      <p>비서 짜장 · 마지막 정리 2026-11-30</p>
+      <p>비서 짜장 · 업데이트 2026-12-01</p>
     </div>
     <div class="live-badge">
       <span class="live-dot"></span>
@@ -1198,30 +1227,36 @@ function renderHulls() {
 }
 renderHulls();
 
-// ==================== 💰 임금·공수 정산기 (폰 저장) ====================
+// ==================== 💰 임금·공수 정산기 (폰 저장 + 개인별 달력) ====================
 let wageYear = 2026, wageMonth = 12;
 let applyTax33 = true;
+let openCalKey = null;   // 'me' or 'w_0'
+let openDayNum = null;   // 1..31
 
 function wageKey() {
   return `pickle_wage_${wageYear}_${String(wageMonth).padStart(2, '0')}`;
 }
 function loadWageData() {
   const def = {
-    me: { name: '대표님 (본인)', rate: 300000, gongsu: 0 },
+    me: { name: '대표님 (본인)', rate: 300000, gongsu: 0, days: {} },
     workers: [
-      { name: '팀원 1', rate: 250000, gongsu: 0 }
+      { name: '팀원 1', rate: 250000, gongsu: 0, days: {} }
     ]
   };
   try {
     const raw = localStorage.getItem(wageKey());
-    if (raw) return JSON.parse(raw);
-    // 이전 달 멤버 일당은 이어받되 공수는 0으로 시작
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!parsed.me.days) parsed.me.days = {};
+      parsed.workers.forEach(w => { if (!w.days) w.days = {}; });
+      return parsed;
+    }
     const meta = localStorage.getItem('pickle_wage_members');
     if (meta) {
       const m = JSON.parse(meta);
       return {
-        me: { name: m.me.name, rate: m.me.rate, gongsu: 0 },
-        workers: m.workers.map(w => ({ name: w.name, rate: w.rate, gongsu: 0 }))
+        me: { name: m.me.name, rate: m.me.rate, gongsu: 0, days: {} },
+        workers: m.workers.map(w => ({ name: w.name, rate: w.rate, gongsu: 0, days: {} }))
       };
     }
   } catch {}
@@ -1240,10 +1275,23 @@ function fmtWon(n) {
 function calcNet(gross) {
   return applyTax33 ? Math.round(gross * 0.967) : Math.round(gross);
 }
+function getObjTotalGongsu(obj) {
+  const dayKeys = Object.keys(obj.days || {});
+  if (dayKeys.length > 0) {
+    let sum = 0;
+    for (const k of dayKeys) {
+      const v = obj.days[k];
+      if (v && v !== 'absent') sum += (parseFloat(v.g || 0));
+    }
+    return Math.round(sum * 100) / 100;
+  }
+  return obj.gongsu || 0;
+}
 function shiftWageMonth(delta) {
   wageMonth += delta;
   if (wageMonth < 1) { wageMonth = 12; wageYear--; }
   if (wageMonth > 12) { wageMonth = 1; wageYear++; }
+  openDayNum = null;
   renderWage();
 }
 function toggleTaxMode() {
@@ -1257,7 +1305,17 @@ function addGongsu(target, idx, delta) {
   const d = loadWageData();
   const obj = (target === 'me') ? d.me : d.workers[idx];
   if (!obj) return;
-  obj.gongsu = Math.max(0, Math.round((obj.gongsu + delta) * 10) / 10);
+  if (Object.keys(obj.days || {}).length > 0) {
+    // 달력 기록이 있을 때는 오늘 날짜에 바로 반영
+    const today = new Date();
+    const day = (today.getFullYear() === wageYear && today.getMonth() + 1 === wageMonth) ? today.getDate() : 1;
+    const prev = (obj.days[day] && obj.days[day] !== 'absent') ? parseFloat(obj.days[day].g || 0) : 0;
+    const next = Math.max(0, Math.round((prev + delta) * 100) / 100);
+    if (next === 0) delete obj.days[day];
+    else obj.days[day] = { g: next, ot: 0 };
+  } else {
+    obj.gongsu = Math.max(0, Math.round(((obj.gongsu || 0) + delta) * 10) / 10);
+  }
   saveWageData(d);
   renderWage();
 }
@@ -1276,7 +1334,7 @@ function addWorker() {
   if (!name) return;
   const rate = Math.max(0, parseInt(rEl.value || '250000', 10));
   const d = loadWageData();
-  d.workers.push({ name, rate, gongsu: 0 });
+  d.workers.push({ name, rate, gongsu: 0, days: {} });
   saveWageData(d);
   nEl.value = '';
   renderWage();
@@ -1284,25 +1342,107 @@ function addWorker() {
 function delWorker(idx) {
   const d = loadWageData();
   d.workers.splice(idx, 1);
+  if (openCalKey === `w_${idx}`) openCalKey = null;
   saveWageData(d);
   renderWage();
+}
+function toggleCal(key) {
+  openCalKey = (openCalKey === key) ? null : key;
+  openDayNum = null;
+  renderWage();
+}
+function pickCalDay(key, day) {
+  openCalKey = key;
+  openDayNum = (openDayNum === day) ? null : day;
+  renderWage();
+}
+function setDayWork(key, day, gongsu, otHours) {
+  const d = loadWageData();
+  const obj = (key === 'me') ? d.me : d.workers[parseInt(key.split('_')[1], 10)];
+  if (!obj) return;
+  if (!obj.days) obj.days = {};
+  if (gongsu === 'absent') {
+    obj.days[day] = 'absent';
+  } else if (gongsu === 'clear') {
+    delete obj.days[day];
+  } else {
+    // 잔업 시간 입력 시: 기본 1.0 + (잔업시간 / 8 * 1.5)
+    const g = otHours > 0 ? Math.round((1.0 + (otHours / 8) * 1.5) * 100) / 100 : gongsu;
+    obj.days[day] = { g, ot: otHours || 0 };
+  }
+  saveWageData(d);
+  renderWage();
+}
+function applyCustomOt(key, day) {
+  const inp = document.getElementById(`otInput_${key}_${day}`);
+  const h = parseFloat(inp ? inp.value : '0');
+  if (isNaN(h) || h <= 0) return;
+  setDayWork(key, day, 1.0, h);
+}
+function buildCalHtml(key, obj) {
+  if (openCalKey !== key) return '';
+  const firstDow = new Date(wageYear, wageMonth - 1, 1).getDay();
+  const lastDate = new Date(wageYear, wageMonth, 0).getDate();
+  const days = obj.days || {};
+  let cells = '';
+  for (let i = 0; i < firstDow; i++) cells += '<div></div>';
+  for (let day = 1; day <= lastDate; day++) {
+    const rec = days[day];
+    let cls = 'cal-day';
+    let label = '';
+    if (rec === 'absent') {
+      cls += ' absent';
+      label = '결근';
+    } else if (rec && rec.g > 0) {
+      cls += ' worked';
+      label = rec.ot > 0 ? `1+${rec.ot}h` : `${rec.g}`;
+    }
+    if (openDayNum === day) cls += ' active-edit';
+    cells += `<div class="${cls}" onclick="pickCalDay('${key}', ${day})"><span class="cal-num">${day}</span><span class="cal-val">${label}</span></div>`;
+  }
+  const picker = openDayNum ? `
+    <div class="cal-picker">
+      <div style="font-size:11px; font-weight:800; color:#fff; margin-bottom:6px;">${wageMonth}월 ${openDayNum}일 기록</div>
+      <div class="gongsu-btns" style="margin-top:0;">
+        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 0)">1.0 공수</button>
+        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.5, 0)">1.5 공수</button>
+        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 2.0, 0)">2.0 특근</button>
+        <button class="g-btn minus" onclick="setDayWork('${key}', ${openDayNum}, 'absent', 0)">결근 (취소선)</button>
+        <button class="g-btn" onclick="setDayWork('${key}', ${openDayNum}, 'clear', 0)">지우기</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center; margin-top:7px; font-size:11px;">
+        <span style="color:var(--muted);">잔업 시간:</span>
+        <input id="otInput_${key}_${openDayNum}" type="number" step="0.5" placeholder="예: 2" style="width:62px;background:#11131a;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 6px;text-align:center;">
+        <span>시간</span>
+        <button class="g-btn plus" onclick="applyCustomOt('${key}', ${openDayNum})">적용</button>
+      </div>
+    </div>` : '<div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center;">날짜를 누르면 1공수 · 잔업시간 · 결근을 찍을 수 있어요</div>';
+
+  return `
+    <div class="cal-wrap">
+      <div class="cal-head"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="cal-grid">${cells}</div>
+      ${picker}
+    </div>`;
 }
 function copyWageText(target, idx) {
   const d = loadWageData();
   const obj = (target === 'me') ? d.me : d.workers[idx];
   if (!obj) return;
-  const gross = obj.rate * obj.gongsu;
+  const gTotal = getObjTotalGongsu(obj);
+  const gross = obj.rate * gTotal;
   const net = calcNet(gross);
-  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 누적 공수: ${obj.gongsu}공수\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
+  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 누적 공수: ${gTotal}공수\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
   if (navigator.clipboard) navigator.clipboard.writeText(txt);
   alert('복사됐어요!\n\n' + txt);
 }
 function renderWage() {
   const d = loadWageData();
   document.getElementById('wageMonthLabel').textContent = `${wageYear}년 ${wageMonth}월`;
-  const meGross = d.me.rate * d.me.gongsu;
+  const meG = getObjTotalGongsu(d.me);
+  const meGross = d.me.rate * meG;
   const meNet = calcNet(meGross);
-  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * w.gongsu, 0);
+  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * getObjTotalGongsu(w), 0);
   const wNetTotal = calcNet(wGrossTotal);
 
   document.getElementById('wageTotalSummary').innerHTML =
@@ -1311,7 +1451,7 @@ function renderWage() {
   document.getElementById('myWageCard').innerHTML = `
     <div class="info-head" style="margin-bottom:6px;">
       <div class="info-title" style="color:#fff;">👑 대표님 (본인)</div>
-      <span class="pill pink">${d.me.gongsu}공수</span>
+      <span class="pill pink">${meG}공수</span>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
       <span>일당 <input type="number" value="${d.me.rate}" style="width:92px;background:#11131a;border:1px solid rgba(244,114,182,0.5);color:#fff;border-radius:7px;padding:4px 6px;text-align:right;font-weight:700;" onchange="setRate('me',0,this.value)"> 원</span>
@@ -1323,19 +1463,25 @@ function renderWage() {
     <div class="gongsu-btns">
       <button class="g-btn plus" onclick="addGongsu('me',0,1.0)">+1.0</button>
       <button class="g-btn plus" onclick="addGongsu('me',0,1.5)">+1.5</button>
-      <button class="g-btn plus" onclick="addGongsu('me',0,0.5)">+0.5 (잔업)</button>
+      <button class="g-btn plus" onclick="addGongsu('me',0,0.5)">+0.5</button>
       <button class="g-btn minus" onclick="addGongsu('me',0,-0.5)">-0.5</button>
       <button class="g-btn" onclick="copyWageText('me',0)">복사</button>
     </div>
+    <div style="margin-top:6px;">
+      <button class="g-btn" style="width:100%; border-color:rgba(56,189,248,0.45); color:#93c5fd;" onclick="toggleCal('me')">📅 달력 ${openCalKey === 'me' ? '닫기 ▲' : '열기 ▼'}</button>
+    </div>
+    ${buildCalHtml('me', d.me)}
   `;
 
   document.getElementById('workerWageList').innerHTML = d.workers.map((w, i) => {
-    const gross = w.rate * w.gongsu;
+    const wG = getObjTotalGongsu(w);
+    const gross = w.rate * wG;
     const net = calcNet(gross);
+    const key = `w_${i}`;
     return `
       <div class="worker-box">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-weight:800; font-size:13px;">${w.name} <span style="color:var(--accent);font-size:11px;">(${w.gongsu}공수)</span></span>
+          <span style="font-weight:800; font-size:13px;">${w.name} <span style="color:var(--accent);font-size:11px;">(${wG}공수)</span></span>
           <span style="font-weight:800; font-size:14px; color:var(--green);">${fmtWon(net)}</span>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-size:11px; color:var(--muted);">
@@ -1350,6 +1496,10 @@ function renderWage() {
           <button class="g-btn" onclick="copyWageText('w',${i})">복사</button>
           <button class="g-btn minus" onclick="delWorker(${i})" style="margin-left:auto;">삭제</button>
         </div>
+        <div style="margin-top:6px;">
+          <button class="g-btn" style="width:100%; border-color:rgba(56,189,248,0.45); color:#93c5fd;" onclick="toggleCal('${key}')">📅 달력 ${openCalKey === key ? '닫기 ▲' : '열기 ▼'}</button>
+        </div>
+        ${buildCalHtml(key, w)}
       </div>`;
   }).join('');
 }
