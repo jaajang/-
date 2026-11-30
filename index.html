@@ -485,7 +485,7 @@
           <circle cx="290" cy="100" r="3" fill="#fbbf24"/>
         </g>
 
-        <g class="hotspot float-char" onclick="selectOfficeTab('briefing', '대표님! 필요한 거 있으시면 언제든 부르세요.')">
+        <g class="hotspot float-char" onclick="selectOfficeTab('briefing', '장선생님! 필요한 거 있으시면 언제든 부르세요.')">
           <ellipse cx="165" cy="174" rx="14" ry="7" fill="#000" opacity="0.35"/>
           <rect x="148" y="136" width="34" height="34" rx="12" fill="#f472b6" stroke="#fbcfe8" stroke-width="2"/>
           <path d="M156,147 L174,147 M165,147 L157,161 M165,150 L173,161" stroke="#831843" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.28"/>
@@ -632,7 +632,7 @@
         <div id="wageTotalSummary" style="margin-top:8px; font-size:12px; color:#d1d5db;"></div>
       </div>
 
-      <!-- 대표님 본인 전용 칸 (색깔 구분) -->
+      <!-- 장선생 본인 전용 칸 (색깔 구분) -->
       <div id="myWageCard" class="wage-me"></div>
 
       <!-- 팀원별 임금 관리 -->
@@ -690,7 +690,7 @@
         </g>
 
         <!-- 녹음 마이크/오인페 (오른쪽) -> 연주 녹음 탭 -->
-        <g class="hotspot" onclick="selectMusicTab('record', '연주 녹음 칸이에요! 대표님 녹음 파일 올리면 여기서 바로 들어볼 수 있어요.')">
+        <g class="hotspot" onclick="selectMusicTab('record', '연주 녹음 칸이에요! 장선생님 녹음 파일 올리면 여기서 바로 들어볼 수 있어요.')">
           <line x1="280" y1="152" x2="280" y2="112" stroke="#94a3b8" stroke-width="2.5"/>
           <circle cx="280" cy="107" r="6" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.5"/>
           <ellipse cx="280" cy="153" rx="10" ry="4" fill="#475569"/>
@@ -818,7 +818,7 @@ G|9------------------------------|</div>
     <div id="mpanel-record" class="panel">
       <div class="info-card">
         <div class="info-head">
-          <div class="info-title">🎙️ 대표님 연주 녹음</div>
+          <div class="info-title">🎙️ 장선생 연주 녹음</div>
           <span class="pill pink">4곡 수록</span>
         </div>
         <div class="row">
@@ -872,7 +872,7 @@ G|9------------------------------|</div>
     </div>
   </div>
 
-  <div class="footer">Pickle Assistant · 대표님 전용 비서실 &amp; 음악실</div>
+  <div class="footer">Pickle Assistant · 장선생 비서실 &amp; 음악실</div>
 </div>
 
 <script>
@@ -892,7 +892,7 @@ function selectOfficeTab(id, msg) {
     briefing: '오늘 영도구 청학동 날씨와 핵심 소식이에요.',
     job: '부산 신조선 도장·전처리 구직 공고는 매일 2시에 제가 챙기고 있어요.',
     notion: '노션 도장 공정표는 15분마다 순서 오류를 확인하고 있어요.',
-    routine: '매일 자동으로 돌아가는 대표님 루틴 목록이에요.'
+    routine: '매일 자동으로 돌아가는 장선생님 루틴 목록이에요.'
   };
   document.getElementById('speechText').textContent = msg || defaults[id];
 }
@@ -1239,7 +1239,7 @@ function wageKey() {
 }
 function loadWageData() {
   const def = {
-    me: { name: '대표님 (본인)', rate: 300000, gongsu: 0, days: {} },
+    me: { name: '장선생 (본인)', rate: 300000, gongsu: 0, days: {} },
     workers: [
       { name: '팀원 1', rate: 250000, gongsu: 0, days: {} }
     ]
@@ -1451,7 +1451,7 @@ function renderWage() {
 
   document.getElementById('myWageCard').innerHTML = `
     <div class="info-head" style="margin-bottom:6px;">
-      <div class="info-title" style="color:#fff;">👑 대표님 (본인)</div>
+      <div class="info-title" style="color:#fff;">👑 장선생 (본인)</div>
       <span class="pill pink">출근 ${meSt.workDays}일${meSt.absentDays ? ` · 결근 ${meSt.absentDays}일` : ''} · ${meSt.gongsu}공수</span>
     </div>
     <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
