@@ -1192,10 +1192,36 @@ function addHull() {
   openHullIdx = hulls.length - 1;
   renderHulls();
 }
+const PAINT_CATALOG = {
+  'KCC': ['Korepox EH2350', 'Korepox EH6280', 'Galvany IZ180', 'Thinner 024'],
+  '조광': ['Bannoh 500', 'Bannoh 1500', 'NZ Primer', 'CMP Thinner'],
+  '요툰': ['Jotamastic 90', 'Jotacote Universal', 'Penguard', 'Thinner No.17'],
+  '인터내셔널': ['Intershield 300', 'Intergard 740', 'Interzinc 52', 'GTA220'],
+  '헴펠': ['Hempadur 45880', 'Hempadur Quattro', 'Thinner 08450']
+};
+function onMakerChange(hIdx) {
+  const mkSel = document.getElementById(`pMaker_${hIdx}`);
+  const mkCustom = document.getElementById(`pMakerCustom_${hIdx}`);
+  const prSel = document.getElementById(`pProd_${hIdx}`);
+  const prCustom = document.getElementById(`pProdCustom_${hIdx}`);
+  if (!mkSel || !prSel) return;
+  const val = mkSel.value;
+  mkCustom.style.display = (val === '__custom__') ? 'block' : 'none';
+  const items = PAINT_CATALOG[val] || [];
+  prSel.innerHTML = items.map(p => `<option value="${p}">${p}</option>`).join('') + '<option value="__custom__">직접 입력</option>';
+  prCustom.style.display = (prSel.value === '__custom__') ? 'block' : 'none';
+}
+function onProdChange(hIdx) {
+  const prSel = document.getElementById(`pProd_${hIdx}`);
+  const prCustom = document.getElementById(`pProdCustom_${hIdx}`);
+  if (prSel && prCustom) prCustom.style.display = (prSel.value === '__custom__') ? 'block' : 'none';
+}
 function addHullPaint(hIdx) {
   const kind = document.getElementById(`pKind_${hIdx}`).value;
-  const mk = document.getElementById(`pMaker_${hIdx}`).value.trim();
-  const pr = document.getElementById(`pProd_${hIdx}`).value.trim();
+  const mkSel = document.getElementById(`pMaker_${hIdx}`).value;
+  const mk = (mkSel === '__custom__') ? document.getElementById(`pMakerCustom_${hIdx}`).value.trim() : mkSel;
+  const prSel = document.getElementById(`pProd_${hIdx}`).value;
+  const pr = (prSel === '__custom__') ? document.getElementById(`pProdCustom_${hIdx}`).value.trim() : prSel;
   const tot = Math.max(0, parseFloat(document.getElementById(`pTotal_${hIdx}`).value || '0'));
   const usd = Math.max(0, parseFloat(document.getElementById(`pUsed_${hIdx}`).value || '0'));
   if (!mk && !pr && tot <= 0 && usd <= 0) return;
@@ -1314,15 +1340,29 @@ function renderHulls() {
           </div>
           ${paintRows || '<div style="font-size:11px;color:var(--muted);margin-top:6px;">등록된 도료가 없어요. 아래에서 추가해 보세요.</div>'}
           <div style="background:#141720;border:1px solid #2c3142;border-radius:10px;padding:9px;margin-top:9px;">
-            <div style="display:grid;grid-template-columns:82px 1fr 1.2fr;gap:6px;">
-              <select id="pKind_${i}" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 5px;font-size:12px;">
+            <div style="display:grid;grid-template-columns:76px 1fr 1.25fr;gap:6px;">
+              <select id="pKind_${i}" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 4px;font-size:12px;">
                 <option value="주제">주제</option>
                 <option value="경화제">경화제</option>
                 <option value="신너">신너</option>
                 <option value="기타">기타</option>
               </select>
-              <input id="pMaker_${i}" type="text" placeholder="메이커 (예: KCC)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;min-width:0;">
-              <input id="pProd_${i}" type="text" placeholder="제품명 (예: EH2350)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;min-width:0;">
+              <select id="pMaker_${i}" onchange="onMakerChange(${i})" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 4px;font-size:12px;min-width:0;">
+                <option value="KCC">KCC</option>
+                <option value="조광">조광</option>
+                <option value="요툰">요툰</option>
+                <option value="인터내셔널">인터내셔널</option>
+                <option value="헴펠">헴펠</option>
+                <option value="__custom__">직접 입력</option>
+              </select>
+              <select id="pProd_${i}" onchange="onProdChange(${i})" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 4px;font-size:12px;min-width:0;">
+                ${PAINT_CATALOG['KCC'].map(p => `<option value="${p}">${p}</option>`).join('')}
+                <option value="__custom__">직접 입력</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:5px;">
+              <input id="pMakerCustom_${i}" type="text" placeholder="메이커 직접 입력" style="display:none;flex:1;background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:6px 8px;font-size:12px;min-width:0;">
+              <input id="pProdCustom_${i}" type="text" placeholder="제품명 직접 입력" style="display:none;flex:1;background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:6px 8px;font-size:12px;min-width:0;">
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:6px;">
               <input id="pTotal_${i}" type="number" placeholder="입고 수량 (캔)" style="background:#181b24;border:1px solid #32384c;color:#fff;border-radius:7px;padding:7px 8px;font-size:12px;text-align:center;min-width:0;">
