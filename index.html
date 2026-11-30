@@ -2051,7 +2051,7 @@ function drawHullCalLinks() {
     const y2 = cRect.top - wRect.top - 2;
     const midY = y1 + Math.max(18, (y2 - y1) * 0.55);
     const isPending = pendingStageConfirm && pendingStageConfirm.hIdx === openHullIdx && pendingStageConfirm.sIdx === si;
-    paths += `<path d="M ${x1.toFixed(1)},${y1.toFixed(1)} C ${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${(y2 - 20).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${isPending ? '#fbbf24' : '#60a5fa'}" stroke-width="2.2" stroke-linecap="round" ${isPending ? 'stroke-dasharray="5 4"' : ''} opacity="0.92" marker-end="url(#calArrowHead_${openHullIdx})"/>`;
+    paths += `<path d="M ${x1.toFixed(1)},${y1.toFixed(1)} C ${x1.toFixed(1)},${midY.toFixed(1)} ${x2.toFixed(1)},${(y2 - 20).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${isPending ? '#60a5fa' : '#fbbf24'}" stroke-width="2.2" stroke-linecap="round" ${isPending ? '' : 'stroke-dasharray="5 4"'} opacity="0.92" marker-end="url(#calArrowHead_${openHullIdx})"/>`;
   });
   svg.innerHTML = defs + paths;
 }
