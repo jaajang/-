@@ -1177,10 +1177,27 @@ function loadHulls() {
   try {
     const raw = localStorage.getItem('pickle_hulls_v1');
     const list = raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(DEFAULT_HULLS));
-    return list.map((h, idx) => ({
-      ...h,
-      paints: Array.isArray(h.paints) ? h.paints : (DEFAULT_HULLS[idx] ? JSON.parse(JSON.stringify(DEFAULT_HULLS[idx].paints)) : [])
-    }));
+    return list.map((h, idx) => {
+      const item = {
+        ...h,
+        paints: Array.isArray(h.paints) ? h.paints : (DEFAULT_HULLS[idx] ? JSON.parse(JSON.stringify(DEFAULT_HULLS[idx].paints)) : [])
+      };
+      // 기존 전처리 달력에 기록된 날짜가 있으면 도장 달력 같은 날짜에도 1st sp 자동 동기화
+      if (item.calLogs && item.calLogs.prep) {
+        if (!item.calLogs.paint) item.calLogs.paint = {};
+        Object.keys(item.calLogs.prep).forEach(dk => {
+          const pr = item.calLogs.prep[dk];
+          if (pr && Array.isArray(pr.stages) && pr.stages.includes('전처리')) {
+            if (!item.calLogs.paint[dk]) item.calLogs.paint[dk] = { stages: [], workers: [], note: '' };
+            if (!Array.isArray(item.calLogs.paint[dk].stages)) item.calLogs.paint[dk].stages = [];
+            if (!item.calLogs.paint[dk].stages.includes('1st sp')) {
+              item.calLogs.paint[dk].stages.push('1st sp');
+            }
+          }
+        });
+      }
+      return item;
+    });
   } catch { return JSON.parse(JSON.stringify(DEFAULT_HULLS)); }
 }
 function saveHulls(hulls) {
