@@ -178,6 +178,14 @@
     gap: 6px;
     margin-bottom: 12px;
   }
+  .tabs.five {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .tabs.five .tab {
+    font-size: 11px;
+    padding: 9px 2px;
+  }
   .tab {
     background: var(--card);
     border: 1px solid var(--border);
@@ -359,6 +367,27 @@
     background: #11131a; border: 1px solid #2c3142; display: flex; justify-content: space-between; align-items: center;
   }
 
+  /* 임금 카드 */
+  .wage-me {
+    background: linear-gradient(135deg, rgba(244, 114, 182, 0.14), rgba(251, 191, 36, 0.08));
+    border: 1.5px solid var(--pink);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .gongsu-btns {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px;
+  }
+  .g-btn {
+    background: #232736; border: 1px solid #353c52; color: #e5e7eb;
+    border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .g-btn.plus { border-color: rgba(52, 211, 153, 0.5); color: var(--green); }
+  .g-btn.minus { border-color: rgba(248, 113, 113, 0.4); color: var(--red); }
+  .worker-box {
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .worker-box:last-child { border-bottom: none; }
+
   .footer {
     margin-top: 18px;
     text-align: center;
@@ -464,10 +493,11 @@
       </div>
     </div>
 
-    <div class="tabs">
+    <div class="tabs five">
       <div id="otab-briefing" class="tab active" onclick="selectOfficeTab('briefing')">☀️ 브리핑</div>
       <div id="otab-job" class="tab" onclick="selectOfficeTab('job')">🚢 구직</div>
       <div id="otab-notion" class="tab" onclick="selectOfficeTab('notion')">🎨 공정표</div>
+      <div id="otab-wage" class="tab" onclick="selectOfficeTab('wage')">💰 임금</div>
       <div id="otab-routine" class="tab" onclick="selectOfficeTab('routine')">⏰ 루틴</div>
     </div>
 
@@ -555,6 +585,38 @@
           <div class="calc-field"><label>습도 (%)</label><input id="cRh" type="number" step="1" value="65" oninput="calcDew()"></div>
         </div>
         <div id="calcOut" class="calc-res"></div>
+      </div>
+    </div>
+
+    <div id="opanel-wage" class="panel">
+      <!-- 상단 월 선택 & 전체 요약 -->
+      <div class="info-card" style="padding:11px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="font-size:14px; font-weight:800;">📅 <span id="wageMonthLabel">2026년 12월</span> 정산</div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="g-btn" onclick="shiftWageMonth(-1)">◀</button>
+            <button class="g-btn" onclick="shiftWageMonth(1)">▶</button>
+            <button id="taxToggleBtn" class="g-btn plus" onclick="toggleTaxMode()">3.3% 적용</button>
+          </div>
+        </div>
+        <div id="wageTotalSummary" style="margin-top:8px; font-size:12px; color:#d1d5db;"></div>
+      </div>
+
+      <!-- 대표님 본인 전용 칸 (색깔 구분) -->
+      <div id="myWageCard" class="wage-me"></div>
+
+      <!-- 팀원별 임금 관리 -->
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">👷 팀원별 공수 · 급여</div>
+          <span class="pill">이번 달 가져갈 돈</span>
+        </div>
+        <div id="workerWageList"></div>
+        <div style="display:flex; gap:6px; margin-top:10px;">
+          <input id="newWName" type="text" placeholder="이름 (예: 김반장)" style="flex:1.1; min-width:0; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 9px; font-size:12px;">
+          <input id="newWRate" type="number" placeholder="일당 (원)" value="250000" style="flex:1; min-width:0; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 8px; font-size:12px; text-align:right;">
+          <button onclick="addWorker()" style="background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer;">+ 추가</button>
+        </div>
       </div>
     </div>
 
@@ -1135,6 +1197,163 @@ function renderHulls() {
   }).join('');
 }
 renderHulls();
+
+// ==================== 💰 임금·공수 정산기 (폰 저장) ====================
+let wageYear = 2026, wageMonth = 12;
+let applyTax33 = true;
+
+function wageKey() {
+  return `pickle_wage_${wageYear}_${String(wageMonth).padStart(2, '0')}`;
+}
+function loadWageData() {
+  const def = {
+    me: { name: '대표님 (본인)', rate: 300000, gongsu: 0 },
+    workers: [
+      { name: '팀원 1', rate: 250000, gongsu: 0 }
+    ]
+  };
+  try {
+    const raw = localStorage.getItem(wageKey());
+    if (raw) return JSON.parse(raw);
+    // 이전 달 멤버 일당은 이어받되 공수는 0으로 시작
+    const meta = localStorage.getItem('pickle_wage_members');
+    if (meta) {
+      const m = JSON.parse(meta);
+      return {
+        me: { name: m.me.name, rate: m.me.rate, gongsu: 0 },
+        workers: m.workers.map(w => ({ name: w.name, rate: w.rate, gongsu: 0 }))
+      };
+    }
+  } catch {}
+  return def;
+}
+function saveWageData(d) {
+  localStorage.setItem(wageKey(), JSON.stringify(d));
+  localStorage.setItem('pickle_wage_members', JSON.stringify({
+    me: { name: d.me.name, rate: d.me.rate },
+    workers: d.workers.map(w => ({ name: w.name, rate: w.rate }))
+  }));
+}
+function fmtWon(n) {
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+function calcNet(gross) {
+  return applyTax33 ? Math.round(gross * 0.967) : Math.round(gross);
+}
+function shiftWageMonth(delta) {
+  wageMonth += delta;
+  if (wageMonth < 1) { wageMonth = 12; wageYear--; }
+  if (wageMonth > 12) { wageMonth = 1; wageYear++; }
+  renderWage();
+}
+function toggleTaxMode() {
+  applyTax33 = !applyTax33;
+  const btn = document.getElementById('taxToggleBtn');
+  btn.textContent = applyTax33 ? '3.3% 적용' : '세전 합계';
+  btn.className = 'g-btn ' + (applyTax33 ? 'plus' : '');
+  renderWage();
+}
+function addGongsu(target, idx, delta) {
+  const d = loadWageData();
+  const obj = (target === 'me') ? d.me : d.workers[idx];
+  if (!obj) return;
+  obj.gongsu = Math.max(0, Math.round((obj.gongsu + delta) * 10) / 10);
+  saveWageData(d);
+  renderWage();
+}
+function setRate(target, idx, val) {
+  const d = loadWageData();
+  const obj = (target === 'me') ? d.me : d.workers[idx];
+  if (!obj) return;
+  obj.rate = Math.max(0, parseInt(val || '0', 10));
+  saveWageData(d);
+  renderWage();
+}
+function addWorker() {
+  const nEl = document.getElementById('newWName');
+  const rEl = document.getElementById('newWRate');
+  const name = nEl.value.trim();
+  if (!name) return;
+  const rate = Math.max(0, parseInt(rEl.value || '250000', 10));
+  const d = loadWageData();
+  d.workers.push({ name, rate, gongsu: 0 });
+  saveWageData(d);
+  nEl.value = '';
+  renderWage();
+}
+function delWorker(idx) {
+  const d = loadWageData();
+  d.workers.splice(idx, 1);
+  saveWageData(d);
+  renderWage();
+}
+function copyWageText(target, idx) {
+  const d = loadWageData();
+  const obj = (target === 'me') ? d.me : d.workers[idx];
+  if (!obj) return;
+  const gross = obj.rate * obj.gongsu;
+  const net = calcNet(gross);
+  const txt = `[${wageYear}년 ${wageMonth}월 정산] ${obj.name}\n· 일당: ${fmtWon(obj.rate)}\n· 누적 공수: ${obj.gongsu}공수\n· ${applyTax33 ? '3.3% 공제 후 실수령' : '세전 합계'}: ${fmtWon(net)}`;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt);
+  alert('복사됐어요!\n\n' + txt);
+}
+function renderWage() {
+  const d = loadWageData();
+  document.getElementById('wageMonthLabel').textContent = `${wageYear}년 ${wageMonth}월`;
+  const meGross = d.me.rate * d.me.gongsu;
+  const meNet = calcNet(meGross);
+  const wGrossTotal = d.workers.reduce((s, w) => s + w.rate * w.gongsu, 0);
+  const wNetTotal = calcNet(wGrossTotal);
+
+  document.getElementById('wageTotalSummary').innerHTML =
+    `내 수령: <b style="color:var(--pink);">${fmtWon(meNet)}</b> · 팀원 ${d.workers.length}명 합계: <b style="color:var(--green);">${fmtWon(wNetTotal)}</b>`;
+
+  document.getElementById('myWageCard').innerHTML = `
+    <div class="info-head" style="margin-bottom:6px;">
+      <div class="info-title" style="color:#fff;">👑 대표님 (본인)</div>
+      <span class="pill pink">${d.me.gongsu}공수</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+      <span>일당 <input type="number" value="${d.me.rate}" style="width:92px;background:#11131a;border:1px solid rgba(244,114,182,0.5);color:#fff;border-radius:7px;padding:4px 6px;text-align:right;font-weight:700;" onchange="setRate('me',0,this.value)"> 원</span>
+      <span style="font-size:16px; font-weight:800; color:var(--amber);">${fmtWon(meNet)}</span>
+    </div>
+    <div style="font-size:11px; color:#d1d5db; margin-top:4px; text-align:right;">
+      ${applyTax33 ? `세전 ${fmtWon(meGross)} (3.3% 공제)` : '세전 기준'}
+    </div>
+    <div class="gongsu-btns">
+      <button class="g-btn plus" onclick="addGongsu('me',0,1.0)">+1.0</button>
+      <button class="g-btn plus" onclick="addGongsu('me',0,1.5)">+1.5</button>
+      <button class="g-btn plus" onclick="addGongsu('me',0,0.5)">+0.5 (잔업)</button>
+      <button class="g-btn minus" onclick="addGongsu('me',0,-0.5)">-0.5</button>
+      <button class="g-btn" onclick="copyWageText('me',0)">복사</button>
+    </div>
+  `;
+
+  document.getElementById('workerWageList').innerHTML = d.workers.map((w, i) => {
+    const gross = w.rate * w.gongsu;
+    const net = calcNet(gross);
+    return `
+      <div class="worker-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800; font-size:13px;">${w.name} <span style="color:var(--accent);font-size:11px;">(${w.gongsu}공수)</span></span>
+          <span style="font-weight:800; font-size:14px; color:var(--green);">${fmtWon(net)}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; font-size:11px; color:var(--muted);">
+          <span>일당 <input type="number" value="${w.rate}" style="width:84px;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:3px 5px;text-align:right;" onchange="setRate('w',${i},this.value)"> 원</span>
+          <span>${applyTax33 ? `세전 ${fmtWon(gross)}` : '세전'}</span>
+        </div>
+        <div class="gongsu-btns">
+          <button class="g-btn plus" onclick="addGongsu('w',${i},1.0)">+1.0</button>
+          <button class="g-btn plus" onclick="addGongsu('w',${i},1.5)">+1.5</button>
+          <button class="g-btn plus" onclick="addGongsu('w',${i},0.5)">+0.5</button>
+          <button class="g-btn minus" onclick="addGongsu('w',${i},-0.5)">-0.5</button>
+          <button class="g-btn" onclick="copyWageText('w',${i})">복사</button>
+          <button class="g-btn minus" onclick="delWorker(${i})" style="margin-left:auto;">삭제</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+renderWage();
 </script>
 </body>
 </html>
