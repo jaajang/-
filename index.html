@@ -1172,6 +1172,7 @@ let hullCalMode = ''; // '' | 'prep' | 'paint'
 let hullCalYear = 2026;
 let hullCalMonth = 12;
 let hullCalDay = new Date().getDate();
+let pendingStageConfirm = null; // { hIdx, sIdx, dKey, tag, willAdd }
 
 function loadHulls() {
   try {
@@ -1237,6 +1238,50 @@ function toggleHullEditor(idx) {
 }
 function openHullStageDetail(hIdx, sIdx) {
   hullActiveStage = sIdx;
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h) { renderHulls(); return; }
+  const mode = (sIdx === 0) ? 'prep' : 'paint';
+  if (!hullCalMode) hullCalMode = mode;
+  const dKey = hullDateKey(hullCalDay || new Date().getDate());
+  const tag = (sIdx === 1) ? '1st sp' : STAGES[sIdx];
+  const log = ensureCalLog(h, mode, dKey);
+  const willAdd = !log.stages.includes(tag);
+  pendingStageConfirm = { hIdx, sIdx, mode, dKey, tag, willAdd };
+  renderHulls();
+}
+function confirmPendingStage(ok) {
+  const p = pendingStageConfirm;
+  pendingStageConfirm = null;
+  if (!ok || !p) { renderHulls(); return; }
+  const hulls = loadHulls();
+  const log = ensureCalLog(hulls[p.hIdx], p.mode, p.dKey);
+  const idx = log.stages.indexOf(p.tag);
+  if (p.willAdd) {
+    if (idx < 0) log.stages.push(p.tag);
+    if (p.mode === 'prep' && p.tag === '전처리') {
+      const pLog = ensureCalLog(hulls[p.hIdx], 'paint', p.dKey);
+      if (!pLog.stages.includes('1st sp')) pLog.stages.push('1st sp');
+      hulls[p.hIdx].steps[0] = true;
+      hulls[p.hIdx].steps[1] = true;
+    } else {
+      hulls[p.hIdx].steps[p.sIdx] = true;
+    }
+  } else {
+    if (idx >= 0) log.stages.splice(idx, 1);
+    if (p.mode === 'prep' && p.tag === '전처리') {
+      const pLog = ensureCalLog(hulls[p.hIdx], 'paint', p.dKey);
+      pLog.stages = pLog.stages.filter(t => t !== '1st sp');
+      const stillPrep = Object.values(hulls[p.hIdx].calLogs.prep || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes('전처리'));
+      const still1st = Object.values(hulls[p.hIdx].calLogs.paint || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes('1st sp'));
+      if (!stillPrep) hulls[p.hIdx].steps[0] = false;
+      if (!still1st) hulls[p.hIdx].steps[1] = false;
+    } else {
+      const stillHas = Object.values((hulls[p.hIdx].calLogs && hulls[p.hIdx].calLogs[p.mode]) || {}).some(r => r && Array.isArray(r.stages) && r.stages.includes(p.tag));
+      if (!stillHas) hulls[p.hIdx].steps[p.sIdx] = false;
+    }
+  }
+  saveHulls(hulls);
   renderHulls();
 }
 function toggleHullCalMode(mode) {
@@ -1748,18 +1793,10 @@ function renderHulls() {
             (wd.workers || []).forEach(w => { if (w.name && !wageNames.includes(w.name)) wageNames.push(w.name); });
           } catch {}
           (rec.workers || []).forEach(wn => { if (!wageNames.includes(wn)) wageNames.push(wn); });
-          const paintStages = ['1st sp', 'T/up', '2nd', '3rd', 'DFT', '족철', 'final'];
-          const stageButtonsHtml = hullCalMode === 'paint' ? `
-            <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">🎨 이 날 작업한 도장 단계 선택 (누르면 바로 달력·진행률 연동)</div>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">
-              ${paintStages.map(st => {
-                const on = (rec.stages || []).includes(st);
-                return `<button class="g-btn ${on ? 'plus' : ''}" style="padding:5px 10px;font-size:12.5px;${on ? 'border:1.5px solid #34d399;' : ''}" onclick="toggleHullCalStageTag(${i},'paint','${dKey}','${st}')">${on ? '✓ ' : ''}${st}</button>`;
-              }).join('')}
-            </div>` : `
+          const stageButtonsHtml = hullCalMode === 'prep' ? `
             <div style="margin-bottom:8px;">
-              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${(rec.stages || []).includes('전처리') ? 'border:1.5px solid #34d399;' : 'color:#ffffff;'}" onclick="toggleHullCalStageTag(${i},'prep','${dKey}','전처리')">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
-            </div>`;
+              <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${(rec.stages || []).includes('전처리') ? 'border:1.5px solid #34d399;' : 'color:#ffffff;'}" onclick="openHullStageDetail(${i},0)">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
+            </div>` : '';
 
           dayEditorHtml = `
             <div style="margin-top:8px;padding:9px 8px;background:#181b24;border:1px solid #32384c;border-radius:8px;">
@@ -1787,6 +1824,23 @@ function renderHulls() {
             </div>`;
         }
 
+        const stageChipsInline = `
+          <div class="steps" style="margin-top:8px;margin-bottom:4px;">
+            ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" style="${h.steps[si] ? 'border:1.5px solid #34d399;' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
+          </div>`;
+        const confirmInlineHtml = (pendingStageConfirm && pendingStageConfirm.hIdx === i) ? `
+          <div style="margin-top:8px;padding:10px;background:#1e293b;border:1.5px solid #fbbf24;border-radius:9px;">
+            <div style="font-size:13px;font-weight:800;color:#fbbf24;margin-bottom:7px;">
+              ${pendingStageConfirm.willAdd
+                ? `📅 ${pendingStageConfirm.dKey} 달력에 '${pendingStageConfirm.tag}' 완료를 표시할까요?`
+                : `📅 ${pendingStageConfirm.dKey} 달력에서 '${pendingStageConfirm.tag}' 표시를 해제할까요?`}
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="g-btn" style="padding:6px 14px;font-size:12.5px;" onclick="confirmPendingStage(false)">취소</button>
+              <button class="g-btn plus" style="padding:6px 14px;font-size:12.5px;font-weight:800;" onclick="confirmPendingStage(true)">확인</button>
+            </div>
+          </div>` : '';
+
         calBoxHtml = `
           <div style="background:#141720;border-radius:8px;padding:10px 8px;margin-top:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1800,6 +1854,8 @@ function renderHulls() {
             <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;">
               ${calCells.join('')}
             </div>
+            ${stageChipsInline}
+            ${confirmInlineHtml}
             ${dayEditorHtml}
           </div>`;
       }
@@ -1841,9 +1897,22 @@ function renderHulls() {
             <button class="g-btn ${hullCalMode === 'paint' ? 'plus' : ''}" style="padding:8px 6px;font-size:13px;font-weight:800;" onclick="toggleHullCalMode('paint')">🎨 도장 달력 ${hullCalMode === 'paint' ? '▲' : '▼'}</button>
           </div>
           ${calBoxHtml}
+          ${!(hullCalMode === 'prep' || hullCalMode === 'paint') ? `
           <div class="steps" style="margin-top:8px;">
             ${STAGES.map((st, si) => `<span class="step ${h.steps[si] ? 'done' : ''} ${hullActiveStage === si ? 'selected' : ''}" onclick="openHullStageDetail(${i}, ${si})">${h.steps[si] ? '✓ ' : ''}${st}</span>`).join('')}
-          </div>
+          </div>` : ''}
+          ${!(hullCalMode === 'prep' || hullCalMode === 'paint') && pendingStageConfirm && pendingStageConfirm.hIdx === i ? `
+          <div style="margin-top:8px;padding:10px;background:#1e293b;border:1.5px solid #fbbf24;border-radius:9px;">
+            <div style="font-size:13px;font-weight:800;color:#fbbf24;margin-bottom:7px;">
+              ${pendingStageConfirm.willAdd
+                ? `📅 ${pendingStageConfirm.dKey} 달력에 '${pendingStageConfirm.tag}' 완료를 표시할까요?`
+                : `📅 ${pendingStageConfirm.dKey} 달력에서 '${pendingStageConfirm.tag}' 표시를 해제할까요?`}
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button class="g-btn" style="padding:6px 14px;font-size:12.5px;" onclick="confirmPendingStage(false)">취소</button>
+              <button class="g-btn plus" style="padding:6px 14px;font-size:12.5px;font-weight:800;" onclick="confirmPendingStage(true)">확인</button>
+            </div>
+          </div>` : ''}
           ${stageDetailBox}
           <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #2c3142;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
