@@ -308,7 +308,8 @@
   }
   .hull-editor {
     margin-top: 8px; padding: 10px; border-radius: 10px;
-    background: #11131a; border: 1px solid #2c3142;
+    background: #11131a; border: 2px solid #facc15;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.22);
   }
 
   .upload-btn {
@@ -1319,11 +1320,11 @@ function renderHulls() {
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted);">
             <span>소모 ${usedPct}% · 남음 ${remPct}%${isLow ? ' ⚠️ 부족' : ''}</span>
-            <div style="display:flex;gap:4px;">
-              <button class="g-btn" style="padding:3px 7px;font-size:11px;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="addHullPaintStock(${i},${pi})">+입고</button>
-              <button class="g-btn minus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
-              <button class="g-btn plus" style="padding:3px 8px;font-size:11px;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
-              <button class="g-btn" style="padding:3px 7px;font-size:11px;" onclick="delHullPaint(${i},${pi})">✕</button>
+            <div style="display:flex;gap:4px;flex-shrink:0;">
+              <button class="g-btn" style="padding:3px 7px;font-size:11px;white-space:nowrap;border-color:rgba(96,165,250,0.45);color:#93c5fd;" onclick="addHullPaintStock(${i},${pi})">+입고</button>
+              <button class="g-btn minus" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},-1)">-1</button>
+              <button class="g-btn plus" style="padding:3px 8px;font-size:11px;white-space:nowrap;" onclick="stepHullPaint(${i},${pi},1)">+1소모</button>
+              <button class="g-btn" style="padding:3px 7px;font-size:11px;white-space:nowrap;" onclick="delHullPaint(${i},${pi})">✕</button>
             </div>
           </div>
         </div>`;
