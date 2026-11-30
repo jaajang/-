@@ -591,8 +591,6 @@
         </div>
         <div id="stageGuide" class="step-guide">위 단계를 누르면 핵심 검사 기준을 바로 보여드려요.</div>
 
-        <div id="hullList" style="margin-top:10px;"></div>
-
         <div style="background:#141720; border:1px solid #2c3142; border-radius:10px; padding:9px; margin-top:10px;">
           <div style="display:grid; grid-template-columns:1fr 1.35fr; gap:6px;">
             <select id="newHullNo" onchange="onHullSelectChange()" style="background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 6px; font-size:12px; min-width:0;">
@@ -626,9 +624,11 @@
             <span style="font-size:11px; color:var(--muted);">작업인원</span>
             <input id="newHullCrew" type="number" placeholder="인원" value="4" style="width:58px; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:6px; font-size:12px; text-align:center;">
             <span style="font-size:11px; color:var(--muted);">명</span>
-            <button onclick="addHull()" style="margin-left:auto; background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer;">+ 호선 추가</button>
+            <button onclick="addHull()" style="margin-left:auto; background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer;">+ 호선 · 구역 추가</button>
           </div>
         </div>
+
+        <div id="hullList" style="margin-top:10px;"></div>
 
         <div style="margin-top:12px;">
           <a class="link-btn" style="display:block; text-align:center; padding:10px; font-size:13px; background:#1e3a5f; border-color:#38bdf8; color:#fff;" href="https://www.notion.so/4182ef4a553f80418871ca58ba67ea7b" target="_blank" rel="noopener">📋 노션 '작업 공정관리' 바로 열기</a>
@@ -1577,8 +1577,44 @@ function delHullPaint(hIdx, pIdx) {
 }
 function deleteHull(hIdx) {
   const hulls = loadHulls();
+  if (!hulls[hIdx]) return;
+  if (!confirm(`'${hulls[hIdx].name}' 구역을 삭제할까요?`)) return;
   hulls.splice(hIdx, 1);
   saveHulls(hulls);
+  openHullIdx = -1;
+  renderHulls();
+}
+function renameZone(hIdx) {
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h) return;
+  const parts = splitHullName(h.name);
+  const nextZone = prompt('새 구역 이름을 입력하세요', parts.zoneName);
+  if (!nextZone || !nextZone.trim()) return;
+  h.name = parts.hullNo === '기타' ? nextZone.trim() : `${parts.hullNo} · ${nextZone.trim()}`;
+  saveHulls(hulls);
+  renderHulls();
+}
+function renameHullGroup(hullNo) {
+  const nextHull = prompt('새 호선 번호/이름을 입력하세요', hullNo);
+  if (!nextHull || !nextHull.trim()) return;
+  const trimmed = nextHull.trim();
+  const hulls = loadHulls();
+  hulls.forEach(h => {
+    const parts = splitHullName(h.name);
+    if (parts.hullNo === hullNo) {
+      h.name = `${trimmed} · ${parts.zoneName}`;
+    }
+  });
+  saveHulls(hulls);
+  if (openHullGroup === hullNo) openHullGroup = trimmed;
+  renderHulls();
+}
+function deleteHullGroup(hullNo) {
+  if (!confirm(`'🚢 ${hullNo}' 호선과 소속 구역을 모두 삭제할까요?`)) return;
+  const hulls = loadHulls().filter(h => splitHullName(h.name).hullNo !== hullNo);
+  saveHulls(hulls);
+  openHullGroup = null;
   openHullIdx = -1;
   renderHulls();
 }
@@ -1848,9 +1884,12 @@ function renderHulls() {
               </div>
             </div>
           </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:12px; gap:6px;">
             <span>작업인원: <input type="number" value="${h.crew}" style="width:48px;background:#181b24;border:1px solid #32384c;color:#fff;border-radius:6px;padding:3px;text-align:center;" onchange="updateHullCrew(${i}, this.value)"> 명</span>
-            <button onclick="deleteHull(${i})" style="background:none;border:1px solid rgba(248,113,113,0.4);color:var(--red);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">삭제</button>
+            <div style="display:flex;gap:5px;">
+              <button onclick="renameZone(${i})" style="background:none;border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer;">✏️ 구역 수정</button>
+              <button onclick="deleteHull(${i})" style="background:none;border:1px solid rgba(248,113,113,0.45);color:var(--red);border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer;">구역 삭제</button>
+            </div>
           </div>
         </div>` : '';
       return `
@@ -1862,7 +1901,12 @@ function renderHulls() {
           <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullEditor(${i})"><div class="prog-fill" style="width:${pct}%;${!ok ? 'background:var(--red);' : ''}"></div></div>
           ${editor}
         </div>`;
-    }).join('') + `</div>` : '';
+    }).join('') + `
+      <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed #2c3142;">
+        <button onclick="renameHullGroup('${hullNo.replace(/'/g, "\\'")}')" style="background:none;border:1px solid rgba(96,165,250,0.45);color:#93c5fd;border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;">✏️ 호선명 수정</button>
+        <button onclick="deleteHullGroup('${hullNo.replace(/'/g, "\\'")}')" style="background:none;border:1px solid rgba(248,113,113,0.45);color:var(--red);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;">🗑️ 호선 전체 삭제</button>
+      </div>
+    </div>` : '';
 
     const ringColor = hasErr ? '#f87171' : (avgPct === 100 ? '#34d399' : '#fbbf24');
     const r = 18, circ = 2 * Math.PI * r;
