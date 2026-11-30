@@ -1418,20 +1418,16 @@ function buildCalHtml(key, obj) {
       <div style="font-size:11px; font-weight:800; color:#fff; margin-bottom:6px;">${wageMonth}월 ${openDayNum}일 기록</div>
       <div class="gongsu-btns" style="margin-top:0;">
         <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 0)">1.0 정상</button>
-        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 1)">잔업 1시간</button>
-        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 2)">잔업 2시간</button>
-        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 3)">잔업 3시간</button>
-        <button class="g-btn plus" onclick="setDayWork('${key}', ${openDayNum}, 1.0, 4)">잔업 4시간</button>
         <button class="g-btn minus" onclick="setDayWork('${key}', ${openDayNum}, 'absent', 0)">휴무 (취소선)</button>
         <button class="g-btn" onclick="setDayWork('${key}', ${openDayNum}, 'clear', 0)">지우기</button>
       </div>
       <div style="display:flex; gap:6px; align-items:center; margin-top:7px; font-size:11px;">
-        <span style="color:var(--muted);">직접 입력:</span>
-        <input id="otInput_${key}_${openDayNum}" type="number" step="0.5" placeholder="예: 2.5" style="width:62px;background:#11131a;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 6px;text-align:center;">
+        <span style="color:var(--muted);">잔업 시간:</span>
+        <input id="otInput_${key}_${openDayNum}" type="number" step="0.5" placeholder="예: 2" style="width:62px;background:#11131a;border:1px solid #32384c;color:#fff;border-radius:6px;padding:4px 6px;text-align:center;">
         <span>시간</span>
         <button class="g-btn plus" onclick="applyCustomOt('${key}', ${openDayNum})">적용</button>
       </div>
-    </div>` : '<div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center;">날짜를 누르면 1.0 정상 · 잔업 1~4시간 · 휴무를 찍을 수 있어요</div>';
+    </div>` : '<div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center;">날짜를 누르면 1.0 정상 · 잔업시간 · 휴무를 찍을 수 있어요</div>';
 
   return `
     <div class="cal-wrap">
