@@ -1384,6 +1384,29 @@ function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
   saveHulls(hulls);
   renderHulls();
 }
+function setHullDayPaint(hIdx, mode, dKey, pIdx, val) {
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h || !h.paints || !h.paints[pIdx]) return;
+  const log = ensureCalLog(h, mode, dKey);
+  if (!log.paintUsed) log.paintUsed = {};
+  const prev = parseFloat(log.paintUsed[pIdx] || '0');
+  const next = Math.max(0, parseFloat(val || '0') || 0);
+  const diff = next - prev;
+  log.paintUsed[pIdx] = next;
+  h.paints[pIdx].used = Math.max(0, (parseFloat(h.paints[pIdx].used || '0') + diff));
+  saveHulls(hulls);
+  renderHulls();
+}
+function stepHullDayPaint(hIdx, mode, dKey, pIdx, delta) {
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h || !h.paints || !h.paints[pIdx]) return;
+  const log = ensureCalLog(h, mode, dKey);
+  if (!log.paintUsed) log.paintUsed = {};
+  const cur = parseFloat(log.paintUsed[pIdx] || '0');
+  setHullDayPaint(hIdx, mode, dKey, pIdx, Math.max(0, cur + delta));
+}
 function toggleHullDayWorker(hIdx, mode, dKey, wName) {
   const hulls = loadHulls();
   const log = ensureCalLog(hulls[hIdx], mode, dKey);
@@ -1758,8 +1781,9 @@ function renderHulls() {
           const rec = modeLogs[dk];
           const stagesArr = (rec && rec.stages) || [];
           const wCnt = (rec && rec.workers) ? rec.workers.length : 0;
+          const dayCans = (rec && rec.paintUsed) ? Object.values(rec.paintUsed).reduce((a, b) => a + (parseFloat(b) || 0), 0) : 0;
           const hasNote = rec && rec.note && rec.note.trim().length > 0;
-          const hasData = stagesArr.length > 0 || wCnt > 0 || hasNote;
+          const hasData = stagesArr.length > 0 || wCnt > 0 || dayCans > 0 || hasNote;
           const isSel = hullCalDay === d;
           const bg = isSel ? 'rgba(96,165,250,0.22)' : (hasData ? 'rgba(52,211,153,0.14)' : '#181b24');
           const brd = isSel ? '#60a5fa' : (hasData ? 'rgba(52,211,153,0.45)' : '#262b3a');
@@ -1775,10 +1799,12 @@ function renderHulls() {
           } else if (hasNote) {
             badge = '기록';
           }
+          const canBadge = (hullCalMode === 'paint' && dayCans > 0) ? `${dayCans}캔` : '';
           calCells.push(`
             <div data-cal-day="${d}" onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 1px;text-align:center;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;z-index:2;">
               <span style="font-size:12px;font-weight:700;color:${isSel ? '#93c5fd' : '#e5e7eb'};">${d}</span>
               ${badge ? `<span style="font-size:9px;font-weight:800;color:${hullCalMode === 'prep' ? '#34d399' : '#fbbf24'};margin-top:2px;line-height:1.1;word-break:keep-all;">${badge}</span>` : ''}
+              ${canBadge ? `<span style="font-size:8.5px;font-weight:800;color:#60a5fa;margin-top:1px;line-height:1;">${canBadge}</span>` : ''}
             </div>`);
         }
 
@@ -1798,6 +1824,29 @@ function renderHulls() {
               <button class="g-btn ${(rec.stages || []).includes('전처리') ? 'plus' : ''}" style="padding:5px 11px;font-size:12.5px;${(rec.stages || []).includes('전처리') ? 'border:1.5px solid #34d399;' : 'color:#ffffff;'}" onclick="openHullStageDetail(${i},0)">${(rec.stages || []).includes('전처리') ? '✅ 전처리 검사 완료 (도장 1st sp 연동)' : '🟥 전처리 검사 완료'}</button>
             </div>` : '';
 
+          const dayPaintTotal = Object.values(rec.paintUsed || {}).reduce((a, b) => a + (parseFloat(b) || 0), 0);
+          const needPaintInput = hullCalMode === 'paint' && (rec.stages || []).length > 0 && dayPaintTotal === 0;
+          const dayPaintHtml = (hullCalMode === 'paint' && Array.isArray(h.paints) && h.paints.length > 0) ? `
+            <div style="margin-top:8px;margin-bottom:8px;padding:8px;background:#141720;border:1px solid ${needPaintInput ? 'rgba(251,191,36,0.45)' : '#262b3a'};border-radius:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:12px;font-weight:700;color:#d1d5db;">🎨 이 날 소모한 도료 (일과 후 입력 가능)</span>
+                ${needPaintInput ? `<span style="font-size:11px;font-weight:800;color:#fbbf24;">⏳ 소모량 미입력</span>` : `<span style="font-size:11.5px;font-weight:800;color:#60a5fa;">합계 ${dayPaintTotal}캔</span>`}
+              </div>
+              ${h.paints.map((pt, pIdx) => {
+                const usedDay = (rec.paintUsed && rec.paintUsed[pIdx]) || 0;
+                const rem = Math.max(0, (pt.total || 0) - (pt.used || 0));
+                return `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;">
+                    <span style="font-size:12px;color:#e5e7eb;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${pt.kind || '주제'}] ${pt.product} <span style="color:var(--muted);">(남음 ${rem})</span></span>
+                    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                      <button class="g-btn minus" style="padding:3px 8px;font-size:12px;" onclick="stepHullDayPaint(${i},'paint','${dKey}',${pIdx},-1)">-1</button>
+                      <input type="number" min="0" value="${usedDay}" onchange="setHullDayPaint(${i},'paint','${dKey}',${pIdx},this.value)" style="width:42px;text-align:center;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:4px 2px;font-size:12.5px;font-weight:700;">
+                      <button class="g-btn plus" style="padding:3px 8px;font-size:12px;" onclick="stepHullDayPaint(${i},'paint','${dKey}',${pIdx},1)">+1</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>` : '';
+
           dayEditorHtml = `
             <div style="margin-top:8px;padding:9px 8px;background:#181b24;border:1px solid #32384c;border-radius:8px;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
@@ -1805,6 +1854,7 @@ function renderHulls() {
                 <span style="font-size:12px;color:#34d399;font-weight:700;">투입 ${(rec.workers || []).length}명</span>
               </div>
               ${stageButtonsHtml}
+              ${dayPaintHtml}
               <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">👷 작업자 선택 (임금표 연동)</div>
               <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">
                 ${wageNames.map(wn => {
