@@ -441,6 +441,9 @@
           <span class="step">7. 족철</span>
           <span class="step">8. final</span>
         </div>
+        <div style="margin-top:12px;">
+          <a class="link-btn" style="display:block; text-align:center; padding:10px; font-size:13px; background:#1e3a5f; border-color:#38bdf8; color:#fff;" href="https://www.notion.so/4182ef4a553f80418871ca58ba67ea7b" target="_blank" rel="noopener">📋 노션 '작업 공정관리' 바로 열기</a>
+        </div>
       </div>
     </div>
 
@@ -555,16 +558,55 @@ G|9------------------------------|</div>
     <div id="mpanel-audio" class="panel">
       <div class="info-card">
         <div class="info-head">
-          <div class="info-title">🎵 참고 음원 &amp; 레퍼런스</div>
-          <span class="pill green">모아보기</span>
+          <div class="info-title">🎵 내 폰 음원 &amp; 참고 유튜브</div>
+          <span class="pill green">연결됨</span>
+        </div>
+        <div class="info-body">아이폰(파일 앱·음성 메모)에 있는 음원을 열어 바로 들을 수 있어요.</div>
+        <label class="upload-btn">
+          📂 내 폰에서 음원 파일 열기 (MP3·M4A·WAV)
+          <input type="file" multiple style="display:none" onchange="saveAndPlayAudio(this, 'audio')">
+        </label>
+        <div id="savedAudioList" style="margin-top:8px;"></div>
+        <audio id="audioPlayer" controls style="display:none;"></audio>
+      </div>
+
+      <div class="info-card">
+        <div class="info-head">
+          <div class="info-title">🎧 노션 음악 유튜브 모음</div>
+          <span class="pill">유튜브</span>
         </div>
         <div class="row">
           <span class="k">〈Everlong〉 어쿠스틱 원곡</span>
-          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=YLRlOvzs-XU" target="_blank">듣기</a></span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=YLRlOvzs-XU" target="_blank" rel="noopener">듣기</a></span>
         </div>
         <div class="row">
-          <span class="k">〈내일〉 박창곤 일렉 톤 참고</span>
-          <span class="v">Em · 하이게인 + 딜레이</span>
+          <span class="k">하이엔드 고음질 시연 음원</span>
+          <span class="v"><a class="link-btn" href="https://youtu.be/elwRDhzTk04" target="_blank" rel="noopener">듣기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">The Great Guitars (1982)</span>
+          <span class="v"><a class="link-btn" href="https://youtu.be/qvr8hBkYEFo" target="_blank" rel="noopener">듣기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">Dust in the Wind + TAB</span>
+          <span class="v"><a class="link-btn" href="https://youtu.be/h-EfpC29wX8" target="_blank" rel="noopener">듣기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">Smoke on the Water 솔로</span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=QfBOBP54DAI" target="_blank" rel="noopener">듣기</a></span>
+        </div>
+        <div class="row">
+          <span class="k">Tears In Heaven (황선생)</span>
+          <span class="v"><a class="link-btn" href="https://www.youtube.com/watch?v=QayAYHDuPQk" target="_blank" rel="noopener">듣기</a></span>
+        </div>
+        <div id="customAudioList"></div>
+        <div style="display:flex; gap:6px; margin-top:10px;">
+          <input id="customTitle" type="text" placeholder="곡 이름" style="flex:1; min-width:0; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 9px; font-size:12px;">
+          <input id="customUrl" type="url" placeholder="유튜브 링크" style="flex:1.4; min-width:0; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:7px 9px; font-size:12px;">
+          <button onclick="addCustomAudio()" style="background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer;">추가</button>
+        </div>
+        <div style="margin-top:10px;">
+          <a class="link-btn" style="display:block; text-align:center; padding:9px; font-size:12px;" href="https://www.notion.so/41a2ef4a553f81b6b905e831a04ab59b" target="_blank" rel="noopener">🎧 노션 '음악 유튜브 모음' 전체 열기</a>
         </div>
       </div>
     </div>
@@ -574,16 +616,16 @@ G|9------------------------------|</div>
       <div class="info-card">
         <div class="info-head">
           <div class="info-title">🎙️ 대표님 연주 녹음</div>
-          <span class="pill pink">보관함</span>
+          <span class="pill pink">내 폰 보관함</span>
         </div>
-        <div class="row"><span class="k">나 그대에게 모두 드리리</span><span class="v">로직 프로 믹스 (11/10)</span></div>
-        <div class="info-body" style="margin-top:8px;">
-          로직에서 뽑은 MP3·WAV 파일을 여기서 바로 들어볼 수 있어요. (채팅으로 녹음 파일 주시면 목록에도 계속 추가해 드릴게요!)
+        <div class="info-body">
+          아이폰에 저장된 연주 녹음(M4A·MP3·WAV)을 불러오면 이 방에 저장돼서 언제든 바로 다시 들을 수 있어요.
         </div>
         <label class="upload-btn">
-          📂 내 폰/맥에서 녹음 파일 열어 듣기
-          <input type="file" accept="audio/*" style="display:none" onchange="playLocalAudio(this)">
+          🎙️ 내 폰에서 연주 녹음 파일 불러오기
+          <input type="file" multiple style="display:none" onchange="saveAndPlayAudio(this, 'record')">
         </label>
+        <div id="savedRecordList" style="margin-top:8px;"></div>
         <div id="audioName" style="font-size:12px; color:#fbbf24; margin-top:6px;"></div>
         <audio id="localPlayer" controls style="display:none;"></audio>
       </div>
@@ -650,16 +692,132 @@ function selectMusicTab(id, msg) {
   document.getElementById('musicSpeech').textContent = msg || defaults[id];
 }
 
-function playLocalAudio(input) {
-  const file = input.files && input.files[0];
-  if (!file) return;
-  const player = document.getElementById('localPlayer');
-  const nameEl = document.getElementById('audioName');
-  nameEl.textContent = '재생 중: ' + file.name;
-  player.src = URL.createObjectURL(file);
+// IndexedDB에 내 폰 음원/연주 녹음 영구 저장
+const DB_NAME = 'pickle_music_db';
+const STORE_NAME = 'files';
+
+function openMusicDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveAndPlayAudio(input, kind) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const db = await openMusicDB();
+  for (const file of files) {
+    const buf = await file.arrayBuffer();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).add({ kind, name: file.name, type: file.type || 'audio/mpeg', data: buf, addedAt: Date.now() });
+    await new Promise(r => tx.oncomplete = r);
+  }
+  input.value = '';
+  await renderSavedMedia();
+  const list = await getAllSavedMedia(kind);
+  if (list.length) playSavedItem(list[list.length - 1].id, kind);
+}
+
+async function getAllSavedMedia(kind) {
+  const db = await openMusicDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).getAll();
+    req.onsuccess = () => resolve((req.result || []).filter(x => x.kind === kind));
+  });
+}
+
+async function playSavedItem(id, kind) {
+  const db = await openMusicDB();
+  const item = await new Promise((resolve) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(id);
+    req.onsuccess = () => resolve(req.result);
+  });
+  if (!item) return;
+  const blob = new Blob([item.data], { type: item.type });
+  const url = URL.createObjectURL(blob);
+  const player = document.getElementById(kind === 'audio' ? 'audioPlayer' : 'localPlayer');
+  if (kind === 'record') {
+    document.getElementById('audioName').textContent = '재생 중: ' + item.name;
+  }
+  player.src = url;
   player.style.display = 'block';
   player.play();
 }
+
+async function deleteSavedItem(id) {
+  const db = await openMusicDB();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  tx.objectStore(STORE_NAME).delete(id);
+  await new Promise(r => tx.oncomplete = r);
+  renderSavedMedia();
+}
+
+async function renderSavedMedia() {
+  for (const [kind, targetId] of [['audio', 'savedAudioList'], ['record', 'savedRecordList']]) {
+    const el = document.getElementById(targetId);
+    if (!el) continue;
+    const items = await getAllSavedMedia(kind);
+    el.innerHTML = items.map(it => `
+      <div class="row">
+        <span class="k" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%;">${it.name}</span>
+        <span class="v">
+          <button class="link-btn" style="cursor:pointer;" onclick="playSavedItem(${it.id}, '${kind}')">재생</button>
+          <button onclick="deleteSavedItem(${it.id})" style="background:none;border:none;color:#9ca3af;font-size:12px;cursor:pointer;margin-left:4px;">✕</button>
+        </span>
+      </div>
+    `).join('');
+  }
+}
+
+renderSavedMedia();
+
+function renderCustomAudio() {
+  const list = JSON.parse(localStorage.getItem('pickle_custom_audio') || '[]');
+  const el = document.getElementById('customAudioList');
+  if (!el) return;
+  el.innerHTML = list.map((item, idx) => `
+    <div class="row">
+      <span class="k">${item.title}</span>
+      <span class="v">
+        <a class="link-btn" href="${item.url}" target="_blank" rel="noopener">듣기</a>
+        <button onclick="removeCustomAudio(${idx})" style="background:none;border:none;color:#9ca3af;font-size:12px;cursor:pointer;margin-left:4px;">✕</button>
+      </span>
+    </div>
+  `).join('');
+}
+
+function addCustomAudio() {
+  const titleEl = document.getElementById('customTitle');
+  const urlEl = document.getElementById('customUrl');
+  const title = titleEl.value.trim();
+  const url = urlEl.value.trim();
+  if (!title || !url) return;
+  const list = JSON.parse(localStorage.getItem('pickle_custom_audio') || '[]');
+  list.push({ title, url });
+  localStorage.setItem('pickle_custom_audio', JSON.stringify(list));
+  titleEl.value = '';
+  urlEl.value = '';
+  renderCustomAudio();
+}
+
+function removeCustomAudio(idx) {
+  const list = JSON.parse(localStorage.getItem('pickle_custom_audio') || '[]');
+  list.splice(idx, 1);
+  localStorage.setItem('pickle_custom_audio', JSON.stringify(list));
+  renderCustomAudio();
+}
+
+renderCustomAudio();
 </script>
 </body>
 </html>
