@@ -1249,7 +1249,7 @@ function loadWageData() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (!parsed.me.days) parsed.me.days = {};
-      if (parsed.me.name && parsed.me.name.indexOf('대표님') === 0) parsed.me.name = '장선생 (본인)';
+      if (parsed.me.name && /^\uB300\uD45C\uB2D8/.test(parsed.me.name)) parsed.me.name = '장선생 (본인)';
       parsed.workers.forEach(w => { if (!w.days) w.days = {}; });
       return parsed;
     }
@@ -1257,7 +1257,7 @@ function loadWageData() {
     if (meta) {
       const m = JSON.parse(meta);
       return {
-        me: { name: (m.me.name && m.me.name.indexOf('대표님') === 0) ? '장선생 (본인)' : m.me.name, rate: m.me.rate, gongsu: 0, days: {} },
+        me: { name: (m.me.name && /^\uB300\uD45C\uB2D8/.test(m.me.name)) ? '장선생 (본인)' : m.me.name, rate: m.me.rate, gongsu: 0, days: {} },
         workers: m.workers.map(w => ({ name: w.name, rate: w.rate, gongsu: 0, days: {} }))
       };
     }
