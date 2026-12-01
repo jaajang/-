@@ -1173,6 +1173,7 @@ let hullCalYear = 2026;
 let hullCalMonth = 12;
 let hullCalDay = new Date().getDate();
 let pendingStageConfirm = null; // { hIdx, sIdx, dKey, tag, willAdd }
+let paintModalState = null; // { hIdx, dKey, label }
 
 function loadHulls() {
   try {
@@ -1384,6 +1385,61 @@ function toggleHullCalStageTag(hIdx, mode, dKey, tag) {
   saveHulls(hulls);
   renderHulls();
 }
+function openPaintModal(hIdx, dKey, label) {
+  paintModalState = { hIdx, dKey, label };
+  renderPaintModal();
+}
+function closePaintModal() {
+  paintModalState = null;
+  const el = document.getElementById('hullPaintModal');
+  if (el) el.remove();
+}
+function renderPaintModal() {
+  let el = document.getElementById('hullPaintModal');
+  if (!paintModalState) { if (el) el.remove(); return; }
+  const { hIdx, dKey, label } = paintModalState;
+  const hulls = loadHulls();
+  const h = hulls[hIdx];
+  if (!h) { closePaintModal(); return; }
+  const log = ensureCalLog(h, 'paint', dKey);
+  if (!log.paintUsed) log.paintUsed = {};
+  const totalDay = Object.values(log.paintUsed).reduce((a, b) => a + (parseFloat(b) || 0), 0);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'hullPaintModal';
+    document.body.appendChild(el);
+  }
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.76);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  el.onclick = (e) => { if (e.target === el) closePaintModal(); };
+  el.innerHTML = `
+    <div style="width:100%;max-width:420px;max-height:85vh;overflow-y:auto;background:#161a24;border:2px solid #facc15;border-radius:14px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#fbbf24;">🎨 ${label} 도료 소모 입력</div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${h.name} · 오늘 합계 <b style="color:#60a5fa;">${totalDay}캔</b></div>
+        </div>
+        <button class="g-btn" style="padding:7px 12px;font-size:13px;" onclick="closePaintModal()">✕</button>
+      </div>
+      ${(h.paints || []).map((pt, pIdx) => {
+        const usedDay = log.paintUsed[pIdx] || 0;
+        const rem = Math.max(0, (pt.total || 0) - (pt.used || 0));
+        return `
+          <div style="background:#11131a;border:1px solid #262b3a;border-radius:10px;padding:12px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;">
+              <span style="font-size:14.5px;font-weight:800;color:#fff;">[${pt.kind || '주제'}] ${pt.product}</span>
+              <span style="font-size:12.5px;font-weight:700;color:${rem <= (pt.total * 0.2) ? '#f87171' : '#34d399'};white-space:nowrap;">남음 ${rem}캔</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button class="g-btn minus" style="flex:1;padding:11px 0;font-size:15px;font-weight:800;" onclick="stepHullDayPaint(${hIdx},'paint','${dKey}',${pIdx},-1)">-1</button>
+              <input type="number" min="0" value="${usedDay}" onchange="setHullDayPaint(${hIdx},'paint','${dKey}',${pIdx},this.value)" style="width:70px;text-align:center;background:#181b24;border:1.5px solid #60a5fa;color:#fff;border-radius:8px;padding:10px 4px;font-size:16px;font-weight:800;">
+              <button class="g-btn plus" style="flex:1;padding:11px 0;font-size:15px;font-weight:800;" onclick="stepHullDayPaint(${hIdx},'paint','${dKey}',${pIdx},1)">+1</button>
+              <button class="g-btn plus" style="flex:1;padding:11px 0;font-size:15px;font-weight:800;" onclick="stepHullDayPaint(${hIdx},'paint','${dKey}',${pIdx},5)">+5</button>
+            </div>
+          </div>`;
+      }).join('')}
+      <button class="g-btn plus" style="width:100%;padding:12px 0;font-size:15px;font-weight:800;margin-top:4px;border:1.5px solid #34d399;" onclick="closePaintModal()">✓ 입력 완료 (닫기)</button>
+    </div>`;
+}
 function setHullDayPaint(hIdx, mode, dKey, pIdx, val) {
   const hulls = loadHulls();
   const h = hulls[hIdx];
@@ -1397,6 +1453,7 @@ function setHullDayPaint(hIdx, mode, dKey, pIdx, val) {
   h.paints[pIdx].used = Math.max(0, (parseFloat(h.paints[pIdx].used || '0') + diff));
   saveHulls(hulls);
   renderHulls();
+  if (paintModalState) renderPaintModal();
 }
 function stepHullDayPaint(hIdx, mode, dKey, pIdx, delta) {
   const hulls = loadHulls();
@@ -1826,25 +1883,17 @@ function renderHulls() {
 
           const dayPaintTotal = Object.values(rec.paintUsed || {}).reduce((a, b) => a + (parseFloat(b) || 0), 0);
           const needPaintInput = hullCalMode === 'paint' && (rec.stages || []).length > 0 && dayPaintTotal === 0;
+          const dayPaintSummary = (h.paints || []).map((pt, pIdx) => {
+            const u = (rec.paintUsed && rec.paintUsed[pIdx]) || 0;
+            return u > 0 ? `${pt.product} ${u}캔` : '';
+          }).filter(Boolean).join(' · ');
           const dayPaintHtml = (hullCalMode === 'paint' && Array.isArray(h.paints) && h.paints.length > 0) ? `
-            <div style="margin-top:8px;margin-bottom:8px;padding:8px;background:#141720;border:1px solid ${needPaintInput ? 'rgba(251,191,36,0.45)' : '#262b3a'};border-radius:8px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <span style="font-size:12px;font-weight:700;color:#d1d5db;">🎨 이 날 소모한 도료 (일과 후 입력 가능)</span>
-                ${needPaintInput ? `<span style="font-size:11px;font-weight:800;color:#fbbf24;">⏳ 소모량 미입력</span>` : `<span style="font-size:11.5px;font-weight:800;color:#60a5fa;">합계 ${dayPaintTotal}캔</span>`}
-              </div>
-              ${h.paints.map((pt, pIdx) => {
-                const usedDay = (rec.paintUsed && rec.paintUsed[pIdx]) || 0;
-                const rem = Math.max(0, (pt.total || 0) - (pt.used || 0));
-                return `
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px;">
-                    <span style="font-size:12px;color:#e5e7eb;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">[${pt.kind || '주제'}] ${pt.product} <span style="color:var(--muted);">(남음 ${rem})</span></span>
-                    <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
-                      <button class="g-btn minus" style="padding:3px 8px;font-size:12px;" onclick="stepHullDayPaint(${i},'paint','${dKey}',${pIdx},-1)">-1</button>
-                      <input type="number" min="0" value="${usedDay}" onchange="setHullDayPaint(${i},'paint','${dKey}',${pIdx},this.value)" style="width:42px;text-align:center;background:#11131a;border:1px solid #2c3142;color:#fff;border-radius:6px;padding:4px 2px;font-size:12.5px;font-weight:700;">
-                      <button class="g-btn plus" style="padding:3px 8px;font-size:12px;" onclick="stepHullDayPaint(${i},'paint','${dKey}',${pIdx},1)">+1</button>
-                    </div>
-                  </div>`;
-              }).join('')}
+            <div style="margin-top:8px;margin-bottom:8px;">
+              <button class="g-btn ${needPaintInput ? '' : 'plus'}" style="width:100%;padding:10px 12px;font-size:13.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center;border:1.5px solid ${needPaintInput ? '#fbbf24' : '#34d399'};color:#fff;" onclick="openPaintModal(${i},'${dKey}','${hullCalMonth}월 ${hullCalDay}일')">
+                <span>🎨 도료 소모량 입력 (팝업)</span>
+                <span style="font-size:12.5px;color:${needPaintInput ? '#fbbf24' : '#34d399'};">${needPaintInput ? '⏳ 미입력 (눌러서 입력)' : `합계 ${dayPaintTotal}캔`}</span>
+              </button>
+              ${dayPaintSummary ? `<div style="font-size:11.5px;color:#93c5fd;margin-top:4px;padding-left:2px;">• ${dayPaintSummary}</div>` : ''}
             </div>` : '';
 
           dayEditorHtml = `
