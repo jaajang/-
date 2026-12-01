@@ -1861,7 +1861,7 @@ function renderHulls() {
             <div data-cal-day="${d}" onclick="selectHullCalDay(${d})" style="background:${bg};border:1px solid ${brd};border-radius:7px;padding:4px 1px;text-align:center;cursor:pointer;min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;z-index:2;">
               <span style="font-size:12px;font-weight:700;color:${isSel ? '#93c5fd' : '#e5e7eb'};">${d}</span>
               ${badge ? `<span style="font-size:9px;font-weight:800;color:${hullCalMode === 'prep' ? '#34d399' : '#fbbf24'};margin-top:2px;line-height:1.1;word-break:keep-all;">${badge}</span>` : ''}
-              ${canBadge ? `<span style="font-size:8.5px;font-weight:800;color:#60a5fa;margin-top:1px;line-height:1;">${canBadge}</span>` : ''}
+              ${canBadge ? `<span style="font-size:9.5px;font-weight:800;color:#ffffff;background:rgba(255,255,255,0.18);padding:1px 4px;border-radius:4px;margin-top:2px;line-height:1.1;">${canBadge}</span>` : ''}
             </div>`);
         }
 
