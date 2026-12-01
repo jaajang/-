@@ -1922,10 +1922,10 @@ function renderHulls() {
               ${stageButtonsHtml}
               ${dayPaintHtml}
               <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">👷 작업자 선택 (임금표 연동)</div>
-              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;">
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:7px;">
                 ${wageNames.map(wn => {
                   const active = (rec.workers || []).includes(wn);
-                  return `<button class="g-btn ${active ? 'plus' : ''}" style="padding:4px 9px;font-size:12px;" onclick="toggleHullDayWorker(${i},'${hullCalMode}','${dKey}','${wn.replace(/'/g, "\\'")}')">${active ? '✓ ' : '+ '}${wn}</button>`;
+                  return `<button class="g-btn ${active ? 'plus' : ''}" style="padding:5px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" onclick="toggleHullDayWorker(${i},'${hullCalMode}','${dKey}','${wn.replace(/'/g, "\\'")}')">${active ? '✓ ' : '+ '}${wn}</button>`;
                 }).join('')}
               </div>
               <div style="display:flex;gap:5px;margin-bottom:8px;">
