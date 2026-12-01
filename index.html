@@ -455,7 +455,7 @@
     <!-- 3초 파악 요약 스트립 -->
     <div class="glance-grid">
       <div class="glance-box" onclick="selectOfficeTab('briefing')">
-        <div class="glance-k">☀️ 영도구</div>
+        <div class="glance-k">☀️ 부산</div>
         <div class="glance-v">6° / 19°</div>
         <div class="glance-s">맑음 · 좋음</div>
       </div>
@@ -482,7 +482,7 @@
     <div id="opanel-briefing" class="panel active">
       <div class="info-card">
         <div class="info-head">
-          <div class="info-title">☀️ 부산 영도구 청학동 날씨</div>
+          <div class="info-title">☀️ 부산 날씨</div>
           <span class="pill green">맑음 · 좋음</span>
         </div>
         <div class="row"><span class="k">오늘 기온</span><span class="v">최저 6° / 최고 19° (강수 0%)</span></div>
@@ -511,7 +511,7 @@
         </div>
         <div class="info-body">사람인 · 잡코리아 · 고용24 부산 권역을 매일 오후 2시 확인 중이에요. 오늘(11/30)은 신규 부합 공고가 없었어요.</div>
         <div class="row"><span class="k">희망 조건</span><span class="v">부산 · 도장/전처리 관리직</span></div>
-        <div class="row"><span class="k">입사 예정 알림</span><span class="v">2027-01-04 주은이엔지</span></div>
+        <div class="row"><span class="k">입사 예정 알림</span><span class="v">2027-01-04 입사 예정</span></div>
         <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px;">
           <a class="link-btn" style="text-align:center;" href="https://www.saramin.co.kr/zf_user/search?searchword=%EC%84%A0%EB%B0%95%20%EB%8F%84%EC%9E%A5&loc_mcd=106000" target="_blank" rel="noopener">사람인</a>
           <a class="link-btn" style="text-align:center;" href="https://www.jobkorea.co.kr/Search/?stext=%EC%84%A0%EB%B0%95%20%EB%8F%84%EC%9E%A5&local=H000" target="_blank" rel="noopener">잡코리아</a>
@@ -868,7 +868,7 @@ function selectOfficeTab(id, msg) {
   document.getElementById('otab-' + id).classList.add('active');
   document.getElementById('opanel-' + id).classList.add('active');
   const defaults = {
-    briefing: '오늘 영도구 청학동 날씨와 핵심 소식이에요.',
+    briefing: '오늘 부산 날씨와 핵심 소식이에요.',
     job: '부산 신조선 도장·전처리 구직 공고는 매일 2시에 제가 챙기고 있어요.',
     notion: '노션 도장 공정표는 15분마다 순서 오류를 확인하고 있어요.',
     routine: '매일 자동으로 돌아가는 장선생님 루틴 목록이에요.'
