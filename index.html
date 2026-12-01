@@ -622,7 +622,7 @@
           </div>
           <div style="display:flex; gap:6px; align-items:center; margin-top:6px;">
             <span style="font-size:11px; color:var(--muted);">작업인원</span>
-            <input id="newHullCrew" type="number" placeholder="인원" value="4" style="width:58px; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:6px; font-size:12px; text-align:center;">
+            <input id="newHullCrew" type="number" placeholder="인원" value="0" style="width:58px; background:#11131a; border:1px solid #2c3142; color:#fff; border-radius:8px; padding:6px; font-size:12px; text-align:center;">
             <span style="font-size:11px; color:var(--muted);">명</span>
             <button onclick="addHull()" style="margin-left:auto; background:#2563eb; border:none; color:#fff; border-radius:8px; padding:7px 14px; font-size:12px; font-weight:700; cursor:pointer;">+ 호선 · 구역 추가</button>
           </div>
@@ -1484,7 +1484,7 @@ function toggleHullDayWorker(hIdx, mode, dKey, wName) {
     log.stages.push('전처리');
     hulls[hIdx].steps[0] = true;
   }
-  if (log.workers.length > 0) hulls[hIdx].crew = log.workers.length;
+  hulls[hIdx].crew = log.workers.length;
   saveHulls(hulls);
   renderHulls();
 }
@@ -1626,7 +1626,7 @@ function addHull() {
   const name = [no, zone].filter(Boolean).join(' · ');
   if (!name) return;
   const crewEl = document.getElementById('newHullCrew');
-  const crew = Math.max(0, parseInt(crewEl.value || '4', 10));
+  const crew = Math.max(0, parseInt(crewEl.value || '0', 10));
   const hulls = loadHulls();
   hulls.push({ name, crew, steps: [false,false,false,false,false,false,false,false], paints: [] });
   saveHulls(hulls);
@@ -1794,6 +1794,12 @@ function renderHulls() {
       const ok = checkHullOrder(h.steps);
       const statusText = ok ? `${pct}%` : `${pct}% ⚠️ 순서오류`;
       const statusColor = !ok ? 'var(--red)' : (pct === 100 ? 'var(--green)' : (pct > 0 ? 'var(--accent)' : 'var(--muted)'));
+      const allDayLogs = [
+        ...Object.values((h.calLogs && h.calLogs.prep) || {}),
+        ...Object.values((h.calLogs && h.calLogs.paint) || {})
+      ];
+      const hasAnyCalWorker = allDayLogs.some(r => r && Array.isArray(r.workers) && r.workers.length > 0);
+      const crewLabel = (hasAnyCalWorker && h.crew > 0) ? ` (${h.crew}명)` : '';
       const paints = h.paints || [];
       const paintBadge = paints.length
         ? (() => {
@@ -2080,7 +2086,7 @@ function renderHulls() {
       return `
         <div class="prog-item" style="background:transparent;padding:9px 2px;border-radius:0;border:none;border-top:1px solid #262b3a;">
           <div class="prog-top" style="cursor:pointer;align-items:flex-start;gap:8px;font-size:14.5px;font-weight:700;" onclick="toggleHullEditor(${i})">
-            <span style="min-width:0;flex:1;line-height:1.35;">${zoneName} (${h.crew}명) ▾${paintBadge}</span>
+            <span style="min-width:0;flex:1;line-height:1.35;">${zoneName}${crewLabel} ▾${paintBadge}</span>
             <span ${!ok ? `onclick="event.stopPropagation();openHullErrorModal('${hullNo.replace(/'/g, "\\'")}', ${i})"` : ''} style="color:${statusColor};font-weight:700;white-space:nowrap;flex-shrink:0;${!ok ? 'cursor:pointer;text-decoration:underline;' : ''}">${statusText}</span>
           </div>
           <div class="prog-bar" style="cursor:pointer;" onclick="toggleHullEditor(${i})"><div class="prog-fill" style="width:${pct}%;${!ok ? 'background:var(--red);' : ''}"></div></div>
