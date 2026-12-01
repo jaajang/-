@@ -2087,7 +2087,7 @@ function renderHulls() {
     const r = 18, circ = 2 * Math.PI * r;
     const dash = (avgPct / 100) * circ;
     const donutSvg = `
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <div onclick="event.stopPropagation();openHullFinalModal('${hullNo.replace(/'/g, "\\'")}')" title="터치하면 완료된 구역만 보기" style="display:flex;align-items:center;gap:6px;flex-shrink:0;cursor:pointer;padding:2px;border-radius:50%;">
         <svg width="46" height="46" viewBox="0 0 46 46" style="display:block;">
           <circle cx="23" cy="23" r="${r}" fill="none" stroke="#262b3a" stroke-width="5"/>
           <circle cx="23" cy="23" r="${r}" fill="none" stroke="${ringColor}" stroke-width="5" stroke-linecap="round"
@@ -2107,6 +2107,50 @@ function renderHulls() {
       </div>`;
   }).join('');
   requestAnimationFrame(() => drawHullCalLinks());
+}
+function closeHullFinalModal() {
+  const el = document.getElementById('hullFinalModal');
+  if (el) el.remove();
+}
+function openHullFinalModal(hullNo) {
+  const hulls = loadHulls();
+  const items = hulls.map((h, i) => ({ h, i, ...splitHullName(h.name) })).filter(it => it.hullNo === hullNo);
+  const doneItems = items.filter(it => !!it.h.steps[7]);
+  const pct = items.length ? Math.round((doneItems.length / items.length) * 100) : 0;
+  let el = document.getElementById('hullFinalModal');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'hullFinalModal';
+    document.body.appendChild(el);
+  }
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.76);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  el.onclick = (e) => { if (e.target === el) closeHullFinalModal(); };
+  const listHtml = doneItems.length ? doneItems.map(it => {
+    const pLogs = (it.h.calLogs && it.h.calLogs.paint) || {};
+    const finalDates = Object.keys(pLogs).filter(dk => pLogs[dk] && Array.isArray(pLogs[dk].stages) && pLogs[dk].stages.includes('final')).sort();
+    const dateTxt = finalDates.length ? ` · final ${finalDates[finalDates.length - 1]}` : '';
+    return `
+      <div style="background:#11131a;border:1px solid rgba(52,211,153,0.45);border-radius:10px;padding:11px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <div style="font-size:14.5px;font-weight:800;color:#fff;">✅ ${it.zoneName}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">투입 ${it.h.crew}명${dateTxt}</div>
+        </div>
+        <span style="font-size:12px;font-weight:800;color:#34d399;white-space:nowrap;">final 완료</span>
+      </div>`;
+  }).join('') : `<div style="padding:18px 12px;text-align:center;color:var(--muted);font-size:13.5px;background:#11131a;border-radius:10px;border:1px dashed #2c3142;">아직 final(최종검사) 완료된 구역이 없어요.</div>`;
+
+  el.innerHTML = `
+    <div style="width:100%;max-width:400px;max-height:80vh;overflow-y:auto;background:#161a24;border:2px solid #34d399;border-radius:14px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,0.65);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px;font-weight:800;color:#fff;">🚢 ${hullNo} · final 완료 구역</div>
+          <div style="font-size:12.5px;color:#34d399;font-weight:700;margin-top:2px;">완료 ${doneItems.length} / 전체 ${items.length}구역 (${pct}%)</div>
+        </div>
+        <button class="g-btn" style="padding:6px 11px;font-size:13px;" onclick="closeHullFinalModal()">✕</button>
+      </div>
+      ${listHtml}
+      <button class="g-btn plus" style="width:100%;padding:11px 0;font-size:14px;font-weight:800;margin-top:6px;" onclick="closeHullFinalModal()">닫기</button>
+    </div>`;
 }
 function drawHullCalLinks() {
   if (openHullIdx < 0 || !(hullCalMode === 'prep' || hullCalMode === 'paint')) return;
