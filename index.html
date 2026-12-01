@@ -1772,7 +1772,8 @@ function renderHulls() {
 
   el.innerHTML = Array.from(groups.entries()).map(([hullNo, items]) => {
     const isGrpOpen = (openHullGroup === hullNo);
-    const avgPct = Math.round(items.reduce((s, it) => s + Math.round((it.h.steps.filter(Boolean).length / 8) * 100), 0) / items.length);
+    const finalDoneCount = items.filter(it => !!it.h.steps[7]).length;
+    const avgPct = Math.round((finalDoneCount / items.length) * 100);
     const hasErr = items.some(it => !checkHullOrder(it.h.steps));
     const grpColor = hasErr ? 'var(--red)' : (avgPct === 100 ? 'var(--green)' : (avgPct > 0 ? 'var(--accent)' : 'var(--muted)'));
     const grpIcon = hasErr ? '⚠️ 순서오류' : `${avgPct}%`;
